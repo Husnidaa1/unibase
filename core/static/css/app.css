@@ -515,6 +515,23 @@ html.nav-yopiq .sidebar .brand{padding:16px 14px}
    ===================================================================== */
 .badge.pink{background:#fde0ea;color:#b0244f}.badge.yellow{background:#fdf0c4;color:#8a6200}
 .link-chip{white-space:nowrap}
+
+/* Brauzer va qurilmalarda matn hajmini izchil ushlab turish */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-size:13px}
+.sidebar .brand-name{font-size:23px}
+.sidebar .brand-sub{font-size:12px}
+.nav a{font-size:15px}
+.page-head h1{font-size:30px}
+.page-head p{font-size:15px}
+.card-h h3{font-size:17px}
+.stat .s-label{font-size:14.5px}
+.stat .s-value{font-size:28px}
+.stat .s-sub{font-size:12.5px}
+.login-side h2{font-size:32px!important}
+.login-side .fw-7{font-size:30px!important}
+.login-side .fs-17{font-size:15px!important}
+.login-card h1{font-size:26px!important}
 /* Smart Data Control */
 .sdc-head{position:relative;display:flex;align-items:center;gap:16px;margin:0 0 18px 6px;min-height:96px}
 .sdc-head h1{margin:0;font-size:34px;letter-spacing:-.4px}.sdc-head p{margin:2px 0 0;font-size:17px;color:#34405a}
