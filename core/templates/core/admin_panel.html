@@ -1,0 +1,155 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Admin va sozlamalar{% endblock %}
+{% block content %}
+<div class="page-head" style="margin-bottom:14px">
+  <span class="ph-icon">{% icon 'settings' 36 '' 2 %}</span>
+  <div><h1>Admin va sozlamalar</h1><p>Tizimni boshqarish, foydalanuvchilar, rollar va umumiy sozlamalar</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="{% url 'admin:index' %}">{% icon 'database' 18 %} Ma'lumotlar bazasi (Django admin)</a></div>
+</div>
+
+<div class="stats stats-5">
+  <div class="stat blue"><span class="s-ic">{% icon 'users' 28 '' 1.8 %}</span><div class="s-label">Foydalanuvchilar</div><div class="s-value">{{ foydalanuvchilar }}</div>
+    {% if osish is not None %}<div class="s-sub"><span class="up">+{{ osish|foiz }}</span>&nbsp; o'tgan oyga nisbatan</div>{% endif %}</div>
+  <div class="stat green"><span class="s-ic">{% icon 'shield-check' 28 '' 1.8 %}</span><div class="s-label">Rollar</div><div class="s-value">{{ rollar_soni }}</div></div>
+  <div class="stat orange"><span class="s-ic">{% icon 'key' 28 '' 1.8 %}</span><div class="s-label">Ruxsatlar</div><div class="s-value">{{ ruxsatlar }}</div></div>
+  <div class="stat violet"><span class="s-ic">{% icon 'layers' 28 '' 1.8 %}</span><div class="s-label">Faol sessiyalar</div><div class="s-value">{{ sessiyalar }}</div></div>
+  <div class="stat blue"><span class="s-ic">{% icon 'shield-check' 28 '' 1.8 %}</span><div class="s-label">Tizim holati</div>
+    <div class="s-value" style="font-size:24px;display:flex;align-items:center;gap:8px;margin-top:6px"><span style="width:13px;height:13px;border-radius:50%;background:{% if db_ok %}#1aa251{% else %}#e5483f{% endif %}"></span>{% if db_ok %}Barqaror{% else %}Xato{% endif %}</div></div>
+</div>
+
+<div class="grid" style="grid-template-columns:1fr 1.27fr;margin-bottom:18px">
+  <div class="card">
+    <div class="card-h">{% icon 'layers' 24 %}<h3>Rollar va vakolatlar</h3>
+      <div class="right"><a class="link-chip" href="{% url 'admin:auth_group_changelist' %}">Batafsil sozlash {% icon 'arrow-right' 14 %}</a></div></div>
+    <div class="card-b" style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      {% for r in rollar %}
+      <a class="role-card {{ r.rang }} {% if rol == r.nomi %}on{% endif %}" href="{% if rol == r.nomi %}?{% else %}?rol={{ r.nomi }}{% endif %}">
+        <span class="r-ic">{% icon r.ikonka 26 '' 1.8 %}</span>
+        <b>{{ r.nomi }}</b><small>{{ r.soni }} ta foydalanuvchi</small><p>{{ r.tavsif }}</p>
+        <span class="arrow">{% icon 'arrow-right' 20 %}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h pb-12">{% icon 'users' 24 %}<h3>Foydalanuvchilar boshqaruvi{% if rol %} <span class="badge blue sm">{{ rol }}</span>{% endif %}</h3>
+      <div class="right"><a class="btn btn-primary" href="{% url 'foydalanuvchi_yangi' %}" style="height:38px">{% icon 'plus' 18 %} Yangi foydalanuvchi</a></div></div>
+    <div class="table-wrap tw">
+      <table class="t fs-14">
+        <thead><tr><th>№</th><th>F.I.Sh.</th><th>Rol</th><th>Oxirgi kirish</th><th class="c">Holat</th><th></th></tr></thead>
+        <tbody>
+        {% for u in page %}
+          <tr>
+            <td>{{ page.start_index|add:forloop.counter0 }}</td>
+            <td><div class="who"><span class="avatar fs-12" style="width:32px;height:32px;background:#2563eb">{{ u.first_name|slice:':1'|default:u.username|slice:':1'|upper }}{{ u.last_name|slice:':1'|upper }}</span><span><b class="fw-5">{{ u.last_name }} {{ u.first_name }}</b>{% if not u.last_name and not u.first_name %}{{ u.username }}{% endif %}<br><small class="muted">{{ u.username }}</small></span></div></td>
+            <td><span class="badge sm {% if u.rol == 'Administrator' %}blue{% elif u.rol == 'Dekan' %}green{% elif u.rol == 'Registrator' %}violet{% elif u.rol == 'Operator' %}orange{% else %}gray{% endif %}">{{ u.rol }}</span></td>
+            <td class="nowrap">{{ u.last_login|date:"d.m.Y H:i"|default:"—" }}</td>
+            <td class="c"><span class="badge sm {% if u.is_active %}green{% else %}gray{% endif %}" style="min-width:64px">{% if u.is_active %}Faol{% else %}Nofaol{% endif %}</span></td>
+            <td><span class="dropdown"><button class="more-plain" data-toggle>{% icon 'dots' 20 %}</button>
+              <div class="menu"><a href="{% url 'foydalanuvchi_edit' u.pk %}">{% icon 'pencil' 18 %} Tahrirlash</a>
+                <form method="post" action="{% url 'foydalanuvchi_holat' u.pk %}">{% csrf_token %}<button>{% icon 'pause' 18 %} {% if u.is_active %}Faolsizlantirish{% else %}Faollashtirish{% endif %}</button></form>
+                {% if not u.is_superuser %}<button class="danger" data-confirm="{% url 'foydalanuvchi_delete' u.pk %}" data-text="«{{ u.username }}» foydalanuvchisi o'chiriladi.">{% icon 'trash' 18 %} O'chirish</button>{% endif %}</div></span></td>
+          </tr>
+        {% empty %}<tr><td colspan="6" class="empty">Foydalanuvchi yo'q</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "core/_pager.html" with birlik="foydalanuvchi" %}
+  </div>
+</div>
+
+<form method="post" action="{% url 'sozlamalar_saqlash' %}" id="sozForm">{% csrf_token %}
+{% with s=sf.instance %}
+<div class="grid" style="grid-template-columns:.95fr 1.25fr 1.12fr .97fr;align-items:start">
+  <div class="card">
+    <div class="card-h">{% icon 'settings' 24 %}<h3>Tizim sozlamalari</h3></div>
+    <div class="card-b set-list">
+      <a class="on" href="{% url 'admin:auth_user_changelist' %}">{% icon 'users' 20 %} Foydalanuvchilar boshqaruvi <span class="arrow">{% icon 'arrow-right' 16 %}</span></a>
+      <a href="{% url 'admin:auth_group_changelist' %}">{% icon 'shield' 20 %} Rollar va ruxsatlar <span class="arrow">{% icon 'arrow-right' 16 %}</span></a>
+      <a href="#umumiy">{% icon 'sliders' 20 %} Umumiy tizim sozlamalari <span class="arrow">{% icon 'arrow-right' 16 %}</span></a>
+      <a href="#xavfsizlik">{% icon 'lock' 20 %} Xavfsizlik sozlamalari <span class="arrow">{% icon 'arrow-right' 16 %}</span></a>
+      <a href="#bildirish">{% icon 'bell' 20 %} Bildirishnomalar <span class="arrow">{% icon 'arrow-right' 16 %}</span></a>
+      <a href="#zaxira">{% icon 'database' 20 %} Zaxira nusxa (backup) <span class="arrow">{% icon 'arrow-right' 16 %}</span></a>
+      <a href="{% url 'admin:index' %}">{% icon 'database' 20 %} Ma'lumotlar bazasi (admin) <span class="arrow">{% icon 'arrow-right' 16 %}</span></a>
+    </div>
+  </div>
+
+  <div class="grid" style="gap:18px">
+    <div class="card" id="zaxira">
+      <div class="card-h">{% icon 'database' 24 %}<h3>Ma'lumotlar zaxirasi (Backup)</h3>
+        <div class="right"><button class="link-chip" style="border:0;cursor:pointer" formaction="{% url 'zaxira_yarat' %}">Zaxira yaratish {% icon 'arrow-right' 14 %}</button></div></div>
+      <div class="card-b">
+        {% if zaxira %}
+        <div class="ok-box"><span class="tick">{% icon 'check' 20 '' 3 %}</span>
+          <div><b class="fs-16">Oxirgi zaxira: {{ zaxira_vaqt|date:"d.m.Y H:i" }}</b><div class="fs-14" style="margin-top:4px">Hajmi: <b>{{ zaxira_hajm }}</b> &nbsp;|&nbsp; Holat: <b>Muvaffaqiyatli</b> &nbsp;|&nbsp; <a class="fw-6" href="{% url 'zaxira_yuklash' %}" style="color:var(--primary)">Yuklab olish</a></div></div>
+          <span class="ml-auto" style="color:#8cc4f5">{% icon 'database' 46 '' 1.4 %}</span></div>
+        {% else %}
+        <div class="ok-box" style="background:#fde9d5"><span class="tick" style="background:#e2700f">!</span><div><b>Zaxira nusxa hali yaratilmagan</b><div class="fs-14">«Zaxira yaratish» tugmasini bosing.</div></div></div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">{% icon 'cloud' 24 %}<h3>API va tizim holati</h3></div>
+      <div class="card-b">
+        <div class="ok-box" style="flex-direction:column;align-items:stretch;gap:12px">
+          <div style="display:flex;gap:12px;align-items:center"><span class="tick">{% icon 'check' 20 '' 3 %}</span><b class="fs-16">{% if db_ok %}Tizim barqaror ishlamoqda{% else %}Ma'lumotlar bazasi bilan aloqa yo'q{% endif %}</b></div>
+          <div class="fs-13" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+            <div>Ma'lumotlar bazasi<br><b class="fs-15" style="display:inline-flex;align-items:center;gap:6px"><span style="width:9px;height:9px;border-radius:50%;background:#1aa251"></span>{{ db_turi }}</b></div>
+            <div>Javob vaqti<br><b class="fs-15">{% icon 'clock' 15 %} {{ ping|floatformat:1 }} ms</b></div>
+            <div>Ishlash vaqti<br><b class="fs-15">{{ ishlash }}</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid" style="gap:18px">
+    <div class="card" id="xavfsizlik">
+      <div class="card-h">{% icon 'shield' 24 %}<h3>Xavfsizlik sozlamalari</h3></div>
+      <div class="card-b">
+        <label class="set-row">{% icon 'key' 18 %}<span class="lbl">Parol siyosati (kuchli parol)</span><span class="switch"><input type="checkbox" name="kuchli_parol" {% if s.kuchli_parol %}checked{% endif %} data-auto><span></span></span></label>
+        <label class="set-row">{% icon 'monitor' 18 %}<span class="lbl">Sessiya muddati ({{ s.sessiya_daqiqa }} daqiqa)</span><span class="switch"><input type="checkbox" name="sessiya_cheklov" {% if s.sessiya_cheklov %}checked{% endif %} data-auto><span></span></span></label>
+        <label class="set-row">{% icon 'shield' 18 %}<span class="lbl">IP bo'yicha cheklov (ixtiyoriy)</span><span class="switch"><input type="checkbox" name="ip_cheklov" {% if s.ip_cheklov %}checked{% endif %} data-auto><span></span></span></label>
+        <div class="set-row" style="padding-top:0"><input class="input" name="sessiya_daqiqa" type="number" min="5" max="600" value="{{ s.sessiya_daqiqa }}" style="width:90px;height:34px" title="Sessiya muddati, daqiqa"><span class="muted fs-13">daqiqa faolsizlikdan so'ng chiqariladi</span></div>
+        <textarea class="input fs-13" name="ruxsat_ip" placeholder="Ruxsat etilgan IP manzillar (har qatorda bittadan)" style="height:56px;padding:8px 12px">{{ s.ruxsat_ip }}</textarea>
+      </div>
+    </div>
+    <div class="card" id="bildirish">
+      <div class="card-h">{% icon 'bell' 24 %}<h3>Bildirishnomalar</h3></div>
+      <div class="card-b">
+        <label class="set-row">{% icon 'mail' 18 %}<span class="lbl">Tizim xabarlari (kontingent o'zgarishlari)</span><span class="switch"><input type="checkbox" name="tizim_xabarlari" {% if s.tizim_xabarlari %}checked{% endif %} data-auto><span></span></span></label>
+        <label class="set-row">{% icon 'calendar' 18 %}<span class="lbl">Zaxira nusxa haqida xabar</span><span class="switch"><input type="checkbox" name="zaxira_xabari" {% if s.zaxira_xabari %}checked{% endif %} data-auto><span></span></span></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid" style="gap:18px">
+    <div class="card">
+      <div class="card-h">{% icon 'globe' 24 %}<h3>Til (Language)</h3></div>
+      <div class="card-b"><div class="set-row" style="padding:0">🇺🇿 <span class="lbl">Interfeys tili</span><b>O'zbek (lotin)</b></div></div>
+    </div>
+    <div class="card">
+      <div class="card-h">{% icon 'moon' 24 %}<h3>Ko'rinish rejimi</h3></div>
+      <div class="card-b">
+        <div class="seg"><button type="button" data-theme-btn="light">{% icon 'sun' 18 %} Yorug' (Light)</button><button type="button" data-theme-btn="dark">{% icon 'moon' 18 %} Qorong'i (Dark)</button></div>
+        <label class="set-row fs-13"><span class="lbl muted">Barcha uchun standart: qorong'i</span><span class="switch"><input type="checkbox" name="qorongi_rejim" {% if s.qorongi_rejim %}checked{% endif %} data-auto><span></span></span></label>
+      </div>
+    </div>
+    <div class="card" id="umumiy">
+      <div class="card-h">{% icon 'sliders' 24 %}<h3>Umumiy sozlamalar</h3></div>
+      <div class="card-b">
+        <div class="field" style="margin-bottom:12px"><label>Tizim nomi</label><input class="input" name="tizim_nomi" value="{{ s.tizim_nomi }}" maxlength="60"></div>
+        <div class="field"><label>Tizim zonasi (vaqt)</label><span class="sel w-100"><select name="vaqt_zonasi">{% for k, v in sf.fields.vaqt_zonasi.choices %}<option value="{{ k }}" {% if k == s.vaqt_zonasi %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span></div>
+        <button class="btn btn-primary w-100" style="margin-top:14px">{% icon 'check' 18 %} Saqlash</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endwith %}
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll("[data-auto]").forEach(function (c) { c.addEventListener("change", function () { document.getElementById("sozForm").submit(); }); });
+</script>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% load ui %}<form method="post" action="{% url 'yil_tanlash' %}" class="sel with-icon year-sel">{% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <span class="ic-left">{% icon 'calendar' 22 '' 1.8 %}</span>
+  <select name="yil" data-autosubmit aria-label="O'quv yili">
+    {% for y in oquv_yillari %}<option value="{{ y.pk }}" {% if y.pk == tanlangan_yil.pk %}selected{% endif %}>{{ y.nomi }} o'quv yili</option>{% endfor %}
+  </select>{% icon 'chevron-down' 20 %}
+</form>

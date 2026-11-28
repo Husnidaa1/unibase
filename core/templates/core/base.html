@@ -1,0 +1,116 @@
+{% load static ui %}<!doctype html>
+<html lang="uz" data-standart="{% if sozlamalar.qorongi_rejim %}dark{% else %}light{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}UniBase{% endblock %} — UniBase</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%231d66e0' d='M12 3 1 8.5 12 14l9-4.5V16h2V8.5z'/%3E%3Cpath fill='%231d66e0' d='M5 12.2V16c0 1.7 3.1 3.5 7 3.5s7-1.8 7-3.5v-3.8l-7 3.5z'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#1d66e0">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="{% static 'img/icon.svg' %}">
+  <script>(function(){var t,n;try{n=localStorage.getItem("ub-nav")}catch(e){}if(n==="yopiq")document.documentElement.classList.add("nav-yopiq");})();</script>
+  <script>(function(){var t;try{t=localStorage.getItem("ub-theme")}catch(e){}document.documentElement.setAttribute("data-theme",t||document.documentElement.getAttribute("data-standart")||"light")})();</script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="{% url 'dashboard' %}">
+    <div class="brand-row">
+      <span class="brand-logo"><svg width="34" height="28" viewBox="0 0 58 44" aria-hidden="true"><path d="M29 2 2 14.5 29 27l22-10.2V30h4V14.5z" fill="#fff"/><path d="M12 21.5V31c0 4.4 7.6 9 17 9s17-4.6 17-9v-9.5L29 29.5z" fill="#fff"/></svg></span>
+      <span class="brand-text"><span class="brand-name">{{ sozlamalar.tizim_nomi|default:"UniBase" }} <b>2.0</b></span>
+      <span class="brand-sub">Universitet boshqaruv tizimi</span></span>
+    </div>
+  </a>
+  <ul class="nav">
+    {% with u=url_name %}
+    <li class="nav-group" data-grp="asosiy"><button type="button">Asosiy {% icon 'chevron-down' 14 '' 2.4 %}</button><ul>
+      <li><a href="{% url 'dashboard' %}" class="{% if u == 'dashboard' %}active{% endif %}" title="Boshqaruv paneli">{% icon 'home' 22 '' 1.8 %}<span>Boshqaruv paneli</span></a></li>
+      <li><a href="{% url 'talabalar' %}" class="{% if u|slice:':6' == 'talaba' or u == 'malumotnoma' %}active{% endif %}" title="Talabalar">{% icon 'users' 22 '' 1.8 %}<span>Talabalar</span></a></li>
+      <li><a href="{% url 'fakultetlar' %}" class="{% if u|slice:':8' == 'fakultet' %}active{% endif %}" title="Fakultetlar">{% icon 'landmark' 22 '' 1.8 %}<span>Fakultetlar</span></a></li>
+      <li><a href="{% url 'kafedralar' %}" class="{% if u|slice:':7' == 'kafedra' %}active{% endif %}" title="Kafedralar">{% icon 'layers' 22 '' 1.8 %}<span>Kafedralar</span></a></li>
+      <li><a href="{% url 'yonalishlar' %}" class="{% if u|slice:':8' == 'yonalish' %}active{% endif %}" title="Ta'lim yo'nalishlari">{% icon 'book' 22 '' 1.8 %}<span>Ta'lim yo'nalishlari</span></a></li>
+      <li><a href="{% url 'guruhlar' %}" class="{% if u|slice:':5' == 'guruh' %}active{% endif %}" title="Akademik guruhlar">{% icon 'group' 22 '' 1.8 %}<span>Akademik guruhlar</span></a></li>
+      <li><a href="{% url 'kontingent' %}" class="{% if u|slice:':10' == 'kontingent' or u == 'harakat_yangi' or u == 'harakatlar' %}active{% endif %}" title="Talabalar kontingenti">{% icon 'cap' 22 '' 1.8 %}<span>Talabalar kontingenti</span></a></li>
+    </ul></li>
+    <li class="nav-group" data-grp="aqlli"><button type="button">Aqlli tizim {% icon 'chevron-down' 14 '' 2.4 %}</button><ul>
+      <li><a href="{% url 'ai' %}" class="{% if u|slice:':2' == 'ai' %}active{% endif %}" title="UniBase AI">{% icon 'sparkles' 22 '' 1.8 %}<span>UniBase AI</span><em class="nav-badge ai">AI</em></a></li>
+      <li><a href="{% url 'smart_data' %}" class="{% if u == 'smart_data' or u == 'sifat_tarixi' %}active{% endif %}" title="Smart Data Control">{% icon 'shield-check' 22 '' 1.8 %}<span>Smart Data Control</span>{% if sifat_foiz is not None %}<em class="nav-badge ok">{{ sifat_foiz|floatformat:0 }}%</em>{% endif %}</a></li>
+      <li><a href="{% url 'db_visualizer' %}" class="{% if u == 'db_visualizer' %}active{% endif %}" title="Database Visualizer">{% icon 'database' 22 '' 1.8 %}<span>Database Visualizer</span></a></li>
+      <li><a href="{% url 'smart_reports' %}" class="{% if u == 'smart_reports' or u|slice:':7' == 'hisobot' %}active{% endif %}" title="Hisobotlar">{% icon 'bars' 22 '' 2.2 %}<span>Hisobotlar</span></a></li>
+      <li><a href="{% url 'smart_import' %}" class="{% if u|slice:':6' == 'import' or u == 'smart_import' %}active{% endif %}" title="Import / Eksport">{% icon 'upload' 22 '' 1.8 %}<span>Import / Eksport</span></a></li>
+    </ul></li>
+    <li class="nav-group" data-grp="tizim"><button type="button">Tizim {% icon 'chevron-down' 14 '' 2.4 %}</button><ul>
+      <li><a href="{% url 'xavfsizlik' %}" class="{% if u == 'xavfsizlik' %}active{% endif %}" title="Xavfsizlik markazi">{% icon 'shield' 22 '' 1.8 %}<span>Xavfsizlik markazi</span></a></li>
+      <li><a href="{% url 'ozgarishlar' %}" class="{% if u == 'ozgarishlar' %}active{% endif %}" title="O'zgarishlar tarixi">{% icon 'history' 22 '' 1.8 %}<span>O'zgarishlar tarixi</span></a></li>
+      <li><a href="{% url 'admin_panel' %}" class="{% if u == 'admin_panel' or u|slice:':12' == 'foydalanuvch' %}active{% endif %}" title="Sozlamalar">{% icon 'settings' 22 '' 1.8 %}<span>Sozlamalar</span></a></li>
+    </ul></li>
+    {% endwith %}
+  </ul>
+  <button class="nav-collapse" id="navCollapse" type="button">{% icon 'chevrons-left' 20 %}<span>Menyuni yopish</span></button>
+</aside>
+<div class="nav-shade" id="navShade"></div>
+
+<div class="main">
+  <header class="topbar">
+    <button class="bell hamburger" id="navToggle" type="button" aria-label="Menyu">{% icon 'menu' 24 '' 2 %}</button>
+    <form class="gsearch" action="{% url 'qidiruv' %}" method="get" role="search">
+      {% icon 'search' 22 %}
+      <input id="gsearch" name="q" value="{{ request.GET.q|default:'' }}" placeholder="{% block search_ph %}Qidirish (talaba, guruh, yo'nalish va  h.k.){% endblock %}" autocomplete="off">
+      <span class="kbd">Ctrl + K</span>
+    </form>
+    <div class="top-right">
+      <button class="bell" id="themeToggle" aria-label="Ko'rinish rejimi" title="Yorug' / qorong'i rejim"><span class="only-light">{% icon 'moon' 24 '' 1.8 %}</span><span class="only-dark">{% icon 'sun' 24 '' 1.8 %}</span></button>
+      {% if sozlamalar.tizim_xabarlari or sozlamalar.zaxira_xabari %}<div class="dropdown">
+        <button class="bell" data-toggle aria-label="Bildirishnomalar">{% icon 'bell' 26 '' 1.8 %}{% if bildirishnomalar %}<span class="dot"></span>{% endif %}</button>
+        <div class="menu notif">
+          {% if sozlamalar.zaxira_xabari and zaxira_ogohlantirish %}<a class="n-item" href="{% url 'admin_panel' %}"><span class="badge sm orange">Zaxira</span><span>{{ zaxira_ogohlantirish }}<small>Admin va sozlamalar</small></span></a>{% endif %}
+          {% if sozlamalar.tizim_xabarlari %}<h4>So'nggi o'zgarishlar</h4>
+          {% for h in bildirishnomalar %}
+            <a class="n-item" href="{% url 'talaba_detail' h.talaba_id %}">
+              <span class="badge sm {{ h.yangi_holat|default:'faol'|badge_rang }}">{{ h.buyruq.get_turi_display }}</span>
+              <span>{{ h.talaba.familiya }} {{ h.talaba.ism }}<small>{{ h.buyruq }}</small></span>
+            </a>
+          {% empty %}<div class="empty">Bildirishnoma yo'q</div>{% endfor %}
+          <a class="fw-6" href="{% url 'harakatlar' %}" style="justify-content:center;color:var(--primary)">Barchasini ko'rish</a>{% endif %}
+        </div>
+      </div>{% endif %}
+      <span class="vsep"></span>
+      <div class="dropdown">
+        <button class="user" data-toggle>
+          <span class="avatar-lg">
+            <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" fill="#dfe7f3"/><path d="M8 56c2-11 10-15 20-15s18 4 20 15z" fill="#1d2b45"/><path d="M24 41h8l-4 9z" fill="#fff"/><path d="M27 43h2l1 8-2 3-2-3z" fill="#2457b3"/><rect x="24" y="33" width="8" height="9" rx="3" fill="#e9b99a"/><ellipse cx="28" cy="25" rx="9" ry="11" fill="#f2c7a8"/><path d="M18.5 24c-1-9 4-13 9.5-13s10.5 3 9.5 13c-1-5-4-7-9.5-7s-8.5 2-9.5 7z" fill="#2a1d17"/></svg>
+          </span>
+          <span><b>{{ request.user.get_full_name|default:request.user.username|capfirst }}</b><small>{% if request.user.is_superuser %}Tizim ma'muri{% else %}{{ foydalanuvchi_roli }}{% endif %}</small></span>
+          {% icon 'chevron-down' 22 %}
+        </button>
+        <div class="menu">
+          <a href="{% url 'admin_panel' %}">{% icon 'settings' 18 %} Admin va sozlamalar</a>
+          <a href="{% url 'admin:index' %}">{% icon 'database' 18 %} Ma'lumotlar bazasi (Django admin)</a>
+          <a href="{% url 'admin:password_change' %}">{% icon 'lock' 18 %} Parolni o'zgartirish</a>
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="danger">{% icon 'logout' 18 %} Chiqish</button></form>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="content">
+    {% for m in messages %}<div class="alert {{ m.tags }}">{% icon 'check' 18 %} {{ m }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<div class="modal-bg" id="confirmModal">
+  <form class="modal" method="post" id="confirmForm">{% csrf_token %}
+    <h3 id="confirmTitle">O'chirishni tasdiqlang</h3>
+    <p class="muted" id="confirmText">Ushbu yozuv butunlay o'chiriladi.</p>
+    <div class="form-actions"><button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button class="btn btn-danger">{% icon 'trash' 18 %} O'chirish</button></div>
+  </form>
+</div>
+
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function () {});</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

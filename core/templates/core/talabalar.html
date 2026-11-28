@@ -1,0 +1,106 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Talabalar{% endblock %}
+{% block content %}
+<div class="page-head" style="margin-bottom:14px">
+  <span class="ph-icon" style="background:#e2ecfb;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;margin-top:0">{% icon 'users' 28 %}</span>
+  <div><h1 style="font-size:30px">Talabalar</h1><p>Talabalar haqidagi ma'lumotlarni boshqarish</p></div>
+</div>
+
+<form class="card" method="get" style="display:flex;gap:16px;padding:16px 18px;margin-bottom:18px;align-items:center;flex-wrap:wrap">
+  <div class="search-in" style="flex:1.7;min-width:220px">{% icon 'search' 20 %}<input class="input" name="q" value="{{ request.GET.q }}" placeholder="Talaba F.I.Sh. yoki ID bo'yicha qidirish"></div>
+  <span class="sel" style="flex:.8;min-width:130px"><select name="fakultet" data-autosubmit><option value="">Fakultet</option>{% for f in fakultetlar %}<option value="{{ f.pk }}" {% if request.GET.fakultet == f.pk|stringformat:'s' %}selected{% endif %}>{{ f.qisqa_nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+  <span class="sel" style="flex:.8;min-width:130px"><select name="guruh" data-autosubmit><option value="">Guruh</option>{% for g in guruhlar %}<option value="{{ g.pk }}" {% if request.GET.guruh == g.pk|stringformat:'s' %}selected{% endif %}>{{ g.nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+  <span class="sel f-1" style="min-width:140px"><select name="shakl" data-autosubmit><option value="">Ta'lim shakli</option>{% for k, v in shakllar %}<option value="{{ k }}" {% if request.GET.shakl == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+  <span class="sel" style="flex:1.1;min-width:150px"><select name="tolov" data-autosubmit><option value="">Grant/Kontrakt</option>{% for k, v in tolovlar %}<option value="{{ k }}" {% if request.GET.tolov == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+  <span class="sel" style="flex:.8;min-width:120px"><select name="holat" data-autosubmit><option value="">Holat</option>{% for k, v in holatlar %}<option value="{{ k }}" {% if request.GET.holat == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+  <a class="btn btn-primary" href="{% url 'talaba_yangi' %}">{% icon 'plus' 20 %} Yangi talaba</a>
+</form>
+
+<div class="grid" style="grid-template-columns:minmax(0,1fr) 404px;align-items:start">
+  <div class="card">
+    <div class="card-h pb-12">{% icon 'users' 24 %}<h3>Talabalar ro'yxati</h3>
+      <span class="badge blue fs-14">Jami:&nbsp;<b class="fw-7">{{ topildi|son }} ta</b></span>
+      <div class="right dropdown">
+        <button class="btn btn-ghost fw-5" data-toggle style="height:38px">{% icon 'download' 18 %} Excel (xlsx) {% icon 'chevron-down' 18 %}</button>
+        <div class="menu">
+          <a href="{% url 'talabalar_excel' %}{% qs page=None per=None %}">{% icon 'download' 18 %} Filtrlangan ro'yxat</a>
+          <a href="{% url 'talabalar_excel' %}">{% icon 'download' 18 %} Barcha talabalar</a>
+        </div>
+      </div>
+    </div>
+    <div class="table-wrap" style="padding:0 8px">
+      <table class="t fs-14">
+        <thead><tr><th>№</th><th>F.I.Sh.</th><th>Talaba ID</th><th>Fakultet</th><th>Guruh</th><th>Yo'nalish</th><th class="c" style="padding:11px 4px">Kurs</th><th class="c">To'lov turi</th><th class="c">Holati</th><th class="c">Amallar</th></tr></thead>
+        <tbody>
+        {% for t in page %}
+          <tr>
+            <td>{{ page.start_index|add:forloop.counter0 }}</td>
+            <td><a class="who" href="{% url 'talaba_detail' t.pk %}">{% avatar t 36 %}<span class="fw-5 nowrap" style="line-height:1.25">{{ t.familiya }} {{ t.ism }}<br>{{ t.otasining_ismi }}</span></a></td>
+            <td>{{ t.talaba_id }}</td>
+            <td>{{ t.guruh.yonalish.kafedra.fakultet.kod }}</td>
+            <td class="nowrap">{{ t.guruh.nomi }}</td>
+            <td style="line-height:1.25">{{ t.guruh.yonalish.nomi }}</td>
+            <td class="c">{{ t.guruh.kurs }}</td>
+            <td class="c"><span class="badge {{ t.tolov_turi|badge_rang }}">{{ t.get_tolov_turi_display }}</span></td>
+            <td class="c"><span class="badge {{ t.holati|badge_rang }}">{{ t.get_holati_display }}</span></td>
+            <td class="c nowrap">
+              <a class="icon-btn" href="{% url 'talaba_detail' t.pk %}" title="Ko'rish">{% icon 'eye' 19 %}</a>
+              <a class="icon-btn" href="{% url 'talaba_edit' t.pk %}" title="Tahrirlash">{% icon 'pencil' 17 %}</a>
+              <span class="dropdown"><button class="icon-btn" data-toggle title="Boshqa amallar">{% icon 'dots' 20 %}</button>
+                <div class="menu">
+                  <a href="{% url 'harakat_yangi' %}?turi=guruh&talaba={{ t.pk }}">{% icon 'swap' 18 %} Guruhni o'zgartirish</a>
+                  <a href="{% url 'harakat_yangi' %}?turi=tatil&talaba={{ t.pk }}">{% icon 'pause' 18 %} Akademik ta'til</a>
+                  <a href="{% url 'harakat_yangi' %}?turi=chetlatish&talaba={{ t.pk }}">{% icon 'user-minus' 18 %} Chetlatish</a>
+                  <button class="danger" data-confirm="{% url 'talaba_delete' t.pk %}" data-text="{{ t.fish }} bazadan butunlay o'chiriladi.">{% icon 'trash' 18 %} O'chirish</button>
+                </div></span>
+            </td>
+          </tr>
+        {% empty %}<tr><td colspan="10" class="empty">Hech narsa topilmadi</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "core/_pager.html" with birlik="talaba" %}
+  </div>
+
+  <div class="grid" style="gap:18px">
+    <div class="card">
+      <div class="card-h">{% icon 'bars' 24 '' 2.4 %}<h3>Talabalar bo'yicha qisqacha ma'lumot</h3></div>
+      <div class="card-b" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:12px">
+        <div class="stat blue" style="padding:14px 14px 12px 14px;min-height:0">
+          <div style="display:flex;gap:10px;align-items:center"><span class="c-pri">{% icon 'users' 30 '' 1.6 %}</span><div><div class="s-label fs-14">Jami talabalar</div><div class="s-value" style="font-size:26px">{{ jami|son }}</div></div></div></div>
+        <div class="stat green" style="padding:14px 14px 12px 14px;min-height:0">
+          <div style="display:flex;gap:10px;align-items:center"><span style="color:#16833f">{% icon 'award' 30 '' 1.6 %}</span><div><div class="s-label fs-14">Grant asosida</div><div class="s-value" style="font-size:26px">{{ grant|son }}</div><span class="s-pill fs-12" style="padding:1px 10px;margin-top:2px">{{ grant_f|foiz }}</span></div></div></div>
+        <div class="stat orange" style="padding:14px 14px 12px 14px;min-height:0">
+          <div style="display:flex;gap:10px;align-items:center"><span style="color:#e2700f">{% icon 'coins' 30 '' 1.6 %}</span><div><div class="s-label fs-14">Kontrakt asosida</div><div class="s-value" style="font-size:26px">{{ kontrakt|son }}</div><span class="s-pill fs-12" style="padding:1px 10px;margin-top:2px">{{ kontrakt_f|foiz }}</span></div></div></div>
+        <div class="stat violet" style="padding:14px 14px 12px 14px;min-height:0">
+          <div style="display:flex;gap:10px;align-items:center"><span style="color:#7c4ddb">{% icon 'cap' 30 '' 1.6 %}</span><div><div class="s-label fs-14">Faol talabalar</div><div class="s-value" style="font-size:26px">{{ faol|son }}</div><span class="s-pill fs-12" style="padding:1px 10px;margin-top:2px;background:#d7cbf6;color:#4c2a9e">{{ faol_f|foiz }}</span></div></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">{% icon 'pie' 24 %}<h3>To'lov turi bo'yicha taqsimot</h3></div>
+      <div class="card-b" style="display:flex;align-items:center;gap:22px;padding-left:40px">
+        <div class="chart-box" style="height:170px;width:170px;flex:none">
+          <canvas id="chTolov"></canvas>
+          <div class="ring-center"><div><b class="fs-18">{{ jami|son }}</b><br><span class="fs-15">talaba</span></div></div>
+        </div>
+        <ul class="legend">
+          <li><span class="sw" style="background:#0f4fc4;width:16px;height:16px"></span><div><b class="fs-15 fw-5">Grant — {{ grant|son }}</b><small>({{ grant_f|foiz }})</small></div></li>
+          <li><span class="sw" style="background:#9fcbf7;width:16px;height:16px"></span><div><b class="fs-15 fw-5">Kontrakt — {{ kontrakt|son }}</b><small>({{ kontrakt_f|foiz }})</small></div></li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">{% icon 'zap' 24 %}<h3>Tezkor amallar</h3></div>
+      <div class="card-b quick" style="gap:12px">
+        <a class="qa blue" href="{% url 'talaba_yangi' %}">{% icon 'user-plus' 26 '' 1.7 %}<span class="fs-15">Yangi talaba qo'shish</span><span class="arrow">{% icon 'arrow-right' 18 %}</span></a>
+        <a class="qa violet" href="{% url 'harakat_yangi' %}?turi=otkazish">{% icon 'users-plus' 26 '' 1.7 %}<span class="fs-15">Talaba o'tkazish</span><span class="arrow">{% icon 'arrow-right' 18 %}</span></a>
+        <a class="qa green" href="{% url 'harakat_yangi' %}?turi=guruh">{% icon 'swap' 26 '' 1.7 %}<span class="fs-15">Guruhni o'zgartirish</span><span class="arrow">{% icon 'arrow-right' 18 %}</span></a>
+        <a class="qa orange" href="{% url 'talabalar_excel' %}{% qs page=None per=None %}">{% icon 'file' 26 '' 1.7 %}<span class="fs-15">Talabalar ro'yxatini export qilish</span><span class="arrow">{% icon 'arrow-right' 18 %}</span></a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>UB.donut("chTolov", ["Grant", "Kontrakt"], {{ ch_tolov|safe }}, ["#0f4fc4", "#9fcbf7"], {cutout: "62%", rotation: 0, labels: false});</script>
+{% endblock %}

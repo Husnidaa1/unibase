@@ -1,0 +1,101 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Guruhlar{% endblock %}
+{% block content %}
+<div class="page-head" style="align-items:center">
+  <span class="ph-icon" style="background:#fff;border-radius:14px;width:62px;height:62px;display:grid;place-items:center;margin:0;box-shadow:var(--shadow)">{% icon 'users' 36 '' 1.8 %}</span>
+  <div><h1>Guruhlar</h1><p>Universitetdagi o'quv guruhlari ro'yxati, tarkibi va dars jadvali</p></div>
+  <div class="actions">{% include "core/_yil_sel.html" %}</div>
+</div>
+
+<div class="stats" style="grid-template-columns:1.05fr 1fr 1.1fr 1.08fr">
+  <div class="stat blue"><span class="s-ic">{% icon 'users' 28 '' 1.8 %}</span><div class="s-label">Jami guruhlar</div><div class="s-value">{{ jami|son }}</div>
+    <div class="s-sub">{{ kurslar|length }} ta kurs bo'yicha</div><span class="s-art">{% icon 'users' 64 '' 0 %}</span></div>
+  <div class="stat green"><span class="s-ic">{% icon 'shield-check' 28 '' 1.8 %}</span><div class="s-label">Faol guruhlar</div><div class="s-value">{{ faol|son }}</div><span class="s-pill">{{ faol_f|foiz }}</span></div>
+  <div class="stat orange"><span class="s-ic">{% icon 'users' 28 '' 1.8 %}</span><div class="s-label">Guruhlar bo'yicha o'rtacha talabalar</div><div class="s-value">{{ ortacha|floatformat:1 }}</div><span class="s-art">{% icon 'users' 60 '' 0 %}</span></div>
+  <div class="stat violet"><span class="s-ic">{% icon 'user-cog' 28 '' 1.8 %}</span><div class="s-label">Kuratorlar</div><div class="s-value">{{ kuratorlar|son }}</div><span class="s-art">{% icon 'cap' 62 '' 1.4 %}</span></div>
+</div>
+
+<form class="card" method="get" style="display:flex;gap:18px;padding:14px 20px;margin-bottom:18px;align-items:center;flex-wrap:wrap">
+  <span class="c-pri">{% icon 'landmark' 26 '' 1.8 %}</span><b class="fs-17">Fakultet:</b>
+  <span class="sel" style="width:316px"><select name="fakultet" data-autosubmit><option value="">Barcha fakultetlar</option>{% for f in fakultetlar %}<option value="{{ f.pk }}" {% if request.GET.fakultet == f.pk|stringformat:'s' %}selected{% endif %}>{{ f.nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 20 %}</span>
+  <span class="c-pri" style="margin-left:12px">{% icon 'layers' 26 '' 1.8 %}</span><b class="fs-17">Kurs:</b>
+  <span class="sel" style="width:316px"><select name="kurs" data-autosubmit><option value="">Barcha kurslar</option>{% for k in kurslar %}<option value="{{ k }}" {% if request.GET.kurs == k|stringformat:'s' %}selected{% endif %}>{{ k }}-kurs</option>{% endfor %}</select>{% icon 'chevron-down' 20 %}</span>
+  {% if request.GET.q %}<input type="hidden" name="q" value="{{ request.GET.q }}"><a class="badge blue" href="?">«{{ request.GET.q }}» ✕</a>{% endif %}
+  <a class="btn btn-primary btn-lg ml-auto" href="{% url 'guruh_yangi' %}">{% icon 'plus' 22 %} Yangi guruh yaratish</a>
+</form>
+
+<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,520px);align-items:start">
+  <div class="card">
+    <div class="card-h pb-12">{% icon 'users' 26 %}<h3 class="fs-18">Guruhlar ro'yxati</h3>
+      <div class="right"><span class="badge gray fw-5">Jami: {{ topildi|son }} ta guruh</span></div></div>
+    <div class="table-wrap tw">
+      <table class="t fs-14">
+        <thead><tr><th>№</th><th>Guruh kodi</th><th>Fakultet</th><th>Yo'nalish</th><th class="c">Kurs</th><th>Talabalar</th><th>Kurator</th><th class="c">Ta'lim tili</th><th></th></tr></thead>
+        <tbody>
+        {% for g in page %}
+          <tr {% if tanlangan and g.pk == tanlangan.pk %}style="background:var(--primary-l)"{% endif %}>
+            <td>{{ page.start_index|add:forloop.counter0 }}</td>
+            <td><a class="code-badge" href="{% qs g=g.pk %}" title="Dars jadvalini ko'rish">{{ g.nomi }}</a></td>
+            <td>{{ g.yonalish.kafedra.fakultet.qisqa_nomi }}</td>
+            <td>{{ g.yonalish.nomi }}</td>
+            <td class="c">{{ g.kurs }}</td>
+            <td><a class="fw-6" href="{% url 'talabalar' %}?guruh={{ g.pk }}" style="display:inline-flex;gap:6px;align-items:center"><span class="c-pri">{% icon 'users' 17 %}</span>{{ g.talabalar_soni }}</a></td>
+            <td>{% if g.kurator %}<div class="who">{% avatar g.kurator 30 %}<span class="nowrap">{{ g.kurator.familiya }} {{ g.kurator.ism|slice:':1' }}. {{ g.kurator.otasining_ismi|slice:':1' }}.</span></div>{% else %}<span class="muted">—</span>{% endif %}</td>
+            <td class="c"><span class="badge sm {% if g.talim_tili == 'uz' %}green{% elif g.talim_tili == 'ru' %}blue{% else %}violet{% endif %}" style="min-width:70px">{{ g.get_talim_tili_display }}</span></td>
+            <td><span class="dropdown"><button class="more-plain" data-toggle>{% icon 'dots-v' 18 %}</button>
+              <div class="menu"><a href="{% qs g=g.pk %}">{% icon 'calendar' 18 %} Dars jadvali</a><a href="{% url 'talabalar' %}?guruh={{ g.pk }}">{% icon 'users' 18 %} Talabalar</a><a href="{% url 'guruh_edit' g.pk %}">{% icon 'pencil' 18 %} Tahrirlash</a><button class="danger" data-confirm="{% url 'guruh_delete' g.pk %}" data-text="«{{ g.nomi }}» guruhi o'chiriladi.">{% icon 'trash' 18 %} O'chirish</button></div></span></td>
+          </tr>
+        {% empty %}<tr><td colspan="9" class="empty">Guruh topilmadi</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <span style="color:#33405a">{{ page.start_index }}–{{ page.end_index }} / {{ page.paginator.count|son }} ta guruh</span>
+      <div class="pages">
+        <a class="pg {% if not page.has_previous %}dis{% endif %}" href="{% if page.has_previous %}{% qs page=page.previous_page_number %}{% endif %}">{% icon 'chevron-left' 18 %}</a>
+        {% for n in page.nums %}{% if n %}<a class="pg {% if n == page.number %}on{% endif %}" href="{% qs page=n %}">{{ n }}</a>{% else %}<span class="pg" style="border:0">…</span>{% endif %}{% endfor %}
+        <a class="pg {% if not page.has_next %}dis{% endif %}" href="{% if page.has_next %}{% qs page=page.next_page_number %}{% endif %}">{% icon 'chevron-right' 18 %}</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid" style="gap:18px">
+    <div class="card">
+      <form class="card-h" method="get">{% icon 'calendar' 24 %}<h3>Haftalik dars jadvali</h3>
+        {% for k, v in request.GET.items %}{% if k != 'g' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+        <div class="right"><span class="sel"><select class="fs-14" name="g" data-autosubmit style="height:36px;width:150px">{% for pk, nom in guruh_royxati %}<option value="{{ pk }}" {% if tanlangan and pk == tanlangan.pk %}selected{% endif %}>{{ nom }}</option>{% endfor %}</select>{% icon 'chevron-down' 16 %}</span></div>
+      </form>
+      <div class="card-b" style="padding-top:8px">
+        {% if jadval %}
+        <table class="sched">
+          <thead><tr><th>Vaqt</th>{% for k in kunlar %}<th>{{ k }}</th>{% endfor %}</tr></thead>
+          <tbody>
+          {% for vaqt, kataklar in jadval %}
+            <tr><td class="vaqt">{{ vaqt }}</td>
+              {% for d, rang in kataklar %}<td>{% if d %}<span class="lesson {{ rang }}" title="{{ d.fan.nomi }} — {{ d.oqituvchi|default:'' }}, {{ d.xona }}-xona">{{ d.fan.nomi }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<div class="empty">Dars jadvali kiritilmagan</div>{% endif %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">{% icon 'bars' 24 '' 2.4 %}<h3>Guruhlar bo'yicha davomat</h3></div>
+      <div class="card-b" style="display:flex;align-items:center;gap:26px;padding:10px 26px 22px">
+        <div class="chart-box" style="width:180px;height:180px;flex:none">
+          <canvas id="chDv"></canvas>
+          <div class="ring-center"><div><b style="font-size:25px">{{ dv_f|foiz }}</b><br><span class="fs-135">O'rtacha<br>davomat</span></div></div>
+        </div>
+        <ul class="legend f-1" style="gap:22px;min-width:0">
+          <li style="align-items:center"><span class="sw" style="background:#0f4fc4;margin:0"></span><span class="f-1 fw-5" style="white-space:normal">Qatnashgan darslar</span><b class="fs-14">{{ dv_qatnashgan|son }} ({{ dv_f|foiz }})</b></li>
+          <li style="align-items:center"><span class="sw" style="background:#a8d3f7;margin:0"></span><span class="f-1 fw-5" style="white-space:normal">Qatnashmagan darslar</span><b class="fs-14">{{ dv_qoldirilgan|son }} ({{ dv_q_f|foiz }})</b></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>UB.donut("chDv", ["Qatnashgan", "Qatnashmagan"], [{{ dv_qatnashgan }}, {{ dv_qoldirilgan }}], ["#0f4fc4", "#a8d3f7"], {cutout: "70%", labels: false});</script>
+{% endblock %}

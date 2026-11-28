@@ -1,0 +1,103 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Boshqaruv paneli{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="ph-icon">{% icon 'home-fill' 36 %}</span>
+  <div><h1>Boshqaruv paneli</h1><p>Universitet talabalar kontingenti va asosiy ko'rsatkichlar</p></div>
+  <div class="actions">{% include "core/_yil_sel.html" %}</div>
+</div>
+
+<div class="stats stats-5">
+  <div class="stat blue">
+    <span class="s-ic">{% icon 'users' 28 '' 1.8 %}</span>
+    <div class="s-label">Jami talabalar</div>
+    <div class="s-value">{{ jami|son }}</div>
+    {% if osish is not None %}<div class="s-sub"><span class="up">{% icon 'arrow-up' 13 '' 2.6 %}{% if osish >= 0 %}+{% endif %}{{ osish|foiz }}</span>&nbsp; o'tgan yilga nisbatan</div>{% endif %}
+    <span class="s-art">{% icon 'cap' 64 '' 1.4 %}</span>
+  </div>
+  <div class="stat green">
+    <span class="s-ic">{% icon 'award' 28 '' 1.8 %}</span>
+    <div class="s-label">Grant asosida</div>
+    <div class="s-value">{{ grant|son }}</div>
+    <span class="s-pill">{{ grant_f|foiz }}</span>
+  </div>
+  <div class="stat orange">
+    <span class="s-ic">{% icon 'coins' 28 '' 1.8 %}</span>
+    <div class="s-label">Kontrakt asosida</div>
+    <div class="s-value">{{ kontrakt|son }}</div>
+    <span class="s-pill">{{ kontrakt_f|foiz }}</span>
+  </div>
+  <div class="stat violet">
+    <span class="s-ic">{% icon 'layers' 28 '' 1.8 %}</span>
+    <div class="s-label">Fakultetlar</div>
+    <div class="s-value">{{ fakultetlar_soni }}</div>
+  </div>
+  <div class="stat blue">
+    <span class="s-ic">{% icon 'users' 28 '' 1.8 %}</span>
+    <div class="s-label">Guruhlar</div>
+    <div class="s-value">{{ guruhlar_soni|son }}</div>
+    <span class="s-art">{% icon 'users' 60 '' 0 %}</span>
+  </div>
+</div>
+
+<div class="grid dash-row" style="margin-bottom:18px">
+  <div class="card">
+    <div class="card-h">{% icon 'trend' 22 %}<h3 class="fs-17">Talabalar qabuli (enrollment) dinamikasi</h3>
+      <div class="right"><span class="badge gray sm">So'nggi 5 yil</span></div></div>
+    <div class="card-b"><div class="chart-box" style="height:200px"><canvas id="chDin"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-h">{% icon 'pie' 22 %}<h3>To'lov turiga ko'ra taqsimot</h3></div>
+    <div class="card-b" style="display:flex;align-items:center;gap:18px">
+      <div class="chart-box" style="height:160px;width:160px;flex:none"><canvas id="chTolov"></canvas></div>
+      <ul class="legend f-1" style="min-width:0">
+        <li><span class="sw" style="background:#0f4fc4"></span><div><b class="fs-15">Grant — {{ grant|son }}</b><small class="fs-13">({{ grant_f|foiz }})</small></div></li>
+        <li><span class="sw" style="background:#9fcbf7"></span><div><b class="fs-15">Kontrakt — {{ kontrakt|son }}</b><small class="fs-13">({{ kontrakt_f|foiz }})</small></div></li>
+      </ul>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h">{% icon 'bars' 22 '' 2.4 %}<h3>Fakultetlar kesimida talabalar soni</h3></div>
+    <div class="card-b"><div class="chart-box" style="height:200px"><canvas id="chFak"></canvas></div></div>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns:1.6fr 1fr">
+  <div class="card">
+    <div class="card-h">{% icon 'users' 22 %}<h3>So'nggi ro'yxatga olingan talabalar</h3>
+      <div class="right"><a class="badge blue fw-6" style="padding:6px 12px" href="{% url 'talabalar' %}">Barcha talabalar &nbsp;{% icon 'arrow-right' 14 %}</a></div></div>
+    <div class="card-b table-wrap">
+      <table class="t">
+        <thead><tr><th>№</th><th>F.I.Sh.</th><th>Guruh</th><th>Yo'nalish</th><th class="c">To'lov turi</th><th class="c">Ro'yxatga olingan</th></tr></thead>
+        <tbody>
+        {% for t in songgi %}
+          <tr><td>{{ forloop.counter }}</td>
+            <td><a class="who" href="{% url 'talaba_detail' t.pk %}">{% avatar t 30 %}<b>{{ t.fish }}</b></a></td>
+            <td class="nowrap">{{ t.guruh.nomi }}</td><td>{{ t.guruh.yonalish.nomi }}</td>
+            <td class="c"><span class="badge {{ t.tolov_turi|badge_rang }}">{{ t.get_tolov_turi_display }}</span></td>
+            <td class="c">{{ t.royxatga_olingan|date:"d.m.Y" }}</td></tr>
+        {% empty %}<tr><td colspan="6" class="empty">Ma'lumot yo'q</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h">{% icon 'zap' 22 %}<h3>Tezkor amallar</h3></div>
+    <div class="card-b quick" style="padding-top:14px">
+      <a class="qa blue" href="{% url 'talaba_yangi' %}">{% icon 'user-plus' 30 '' 1.7 %}<span>Yangi talaba qo'shish</span><span class="arrow">{% icon 'arrow-right' 20 %}</span></a>
+      <a class="qa violet" href="{% url 'guruh_yangi' %}">{% icon 'users-plus' 30 '' 1.7 %}<span>Yangi guruh yaratish</span><span class="arrow">{% icon 'arrow-right' 20 %}</span></a>
+      <a class="qa green" href="{% url 'fakultet_yangi' %}">{% icon 'landmark' 30 '' 1.7 %}<span>Fakultet qo'shish</span><span class="arrow">{% icon 'arrow-right' 20 %}</span></a>
+      <a class="qa orange" href="{% url 'hisobotlar' %}">{% icon 'file' 30 '' 1.7 %}<span>Hisobot yaratish</span><span class="arrow">{% icon 'arrow-right' 20 %}</span></a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  var din = {{ ch_dinamika|safe }}, fak = {{ ch_fak|safe }};
+  var vmin = Math.min.apply(null, din.data), vmax = Math.max.apply(null, din.data);
+  UB.line("chDin", din.labels, din.data, {min: Math.max(0, Math.floor(vmin * 0.75 / 2000) * 2000), max: Math.ceil(vmax * 1.1 / 2000) * 2000, step: 2000, xSize: 11.5});
+  UB.donut("chTolov", ["Grant", "Kontrakt"], {{ ch_tolov|safe }}, ["#0f4fc4", "#9fcbf7"], {cutout: 0, rotation: 200, dark: [1], labelSize: 16});
+  UB.bar("chFak", fak.labels, fak.data, fak.data.map(function (_, i) { return i === 0 ? "#1f63d8" : "#8cc0f5"; }), {max: UB.niceMax(Math.max.apply(null, fak.data), 500), step: 500, xSize: 10.5});
+</script>
+{% endblock %}

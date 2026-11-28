@@ -1,0 +1,108 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Smart Import{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="ph-icon">{% icon 'upload' 36 '' 2 %}</span>
+  <div><h1>Smart Import / Eksport</h1><p>Minglab talabalarni Excel fayl orqali yuklash: xatolarni oldindan aniqlash va faqat tasdiqlangan yozuvlarni bazaga kiritish</p></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'import_shablon' %}">{% icon 'download' 18 %} Bo'sh shablon</a>
+    <a class="btn btn-ghost" href="{% url 'import_shablon' %}?namuna=1">{% icon 'file' 18 %} Namuna fayl</a>
+    <a class="btn btn-ghost" href="{% url 'talabalar_excel' %}">{% icon 'download' 18 %} Eksport (barcha talabalar)</a>
+  </div>
+</div>
+
+<div class="card" style="padding:22px 30px;margin-bottom:18px">
+  <div class="steps">
+    <div class="step {% if qadam > 1 %}done{% elif qadam == 1 %}on{% endif %}"><span>{% if qadam > 1 %}{% icon 'check' 18 '' 3 %}{% else %}1{% endif %}</span>Fayl yuklash</div>
+    <div class="step-line {% if qadam > 1 %}done{% endif %}"></div>
+    <div class="step {% if qadam > 2 %}done{% elif qadam == 2 %}on{% endif %}"><span>{% if qadam > 2 %}{% icon 'check' 18 '' 3 %}{% else %}2{% endif %}</span>Tekshirish</div>
+    <div class="step-line {% if qadam > 2 %}done{% endif %}"></div>
+    <div class="step {% if qadam > 3 %}done{% elif qadam == 2 %}on{% endif %}"><span>{% if qadam > 3 %}{% icon 'check' 18 '' 3 %}{% else %}3{% endif %}</span>Tasdiqlash</div>
+    <div class="step-line {% if qadam > 3 %}done{% endif %}"></div>
+    <div class="step {% if qadam == 4 %}on{% endif %}"><span>4</span>Yakun</div>
+  </div>
+</div>
+
+{% if qadam == 1 %}
+<div class="grid" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start">
+  <form class="card drop" method="post" enctype="multipart/form-data" id="dropForm">{% csrf_token %}
+    <label class="drop-zone" id="drop">
+      <span style="color:#1d8f4e"><svg width="64" height="64" viewBox="0 0 32 36"><rect x="9" y="2" width="21" height="32" rx="2" fill="#fff" stroke="#1d8f4e" stroke-width="2"/><path d="M15 10h10M15 16h10M15 22h10M15 28h10" stroke="#1d8f4e" stroke-width="1.6"/><rect x="1" y="9" width="18" height="18" rx="2" fill="#1d8f4e"/><path d="m6 13 8 10M14 13l-8 10" stroke="#fff" stroke-width="2.2"/></svg></span>
+      <b>Excel faylni shu yerga tashlang yoki tanlang</b>
+      <span class="muted">Faqat .xlsx · 5 000 qatorgacha · ustunlar shablondagidek bo'lishi kerak</span>
+      <input type="file" name="fayl" accept=".xlsx" required onchange="this.form.submit()">
+      <span class="btn btn-primary" style="margin-top:6px">{% icon 'upload' 18 %} Fayl tanlash</span>
+    </label>
+  </form>
+  <div class="card">
+    <div class="card-h">{% icon 'list' 22 %}<h3>Tekshiriladigan qoidalar</h3></div>
+    <div class="card-b fs-145" style="display:grid;gap:8px">
+      <div class="tip">{% icon 'check-circle' 18 %} Majburiy maydonlar: F.I.Sh., jins, sana, JShShIR, pasport</div>
+      <div class="tip">{% icon 'check-circle' 18 %} JShShIR / pasport noyobligi (baza va fayl ichida)</div>
+      <div class="tip">{% icon 'check-circle' 18 %} Guruh, viloyat va tuman bazada mavjudligi (FK)</div>
+      <div class="tip">{% icon 'check-circle' 18 %} Yo'nalishda grant o'rni borligi</div>
+      <div class="tip" style="color:#b86a00">{% icon 'alert' 18 '' 2 %} Ogohlantirish: telefon formati, JShShIR ↔ sana, ehtimoliy dublikat</div>
+    </div>
+    {% if oxirgi_importlar %}<div class="card-h" style="padding-top:4px">{% icon 'history' 20 %}<h3 class="fs-16">Oxirgi importlar</h3></div>
+    <div class="card-b fs-135">{% for a in oxirgi_importlar %}<div class="set-row" style="padding:5px 0"><span class="lbl">{{ a.obyekt }} — {{ a.ozgarishlar|get_item:"import qilindi" }} ta</span><span class="muted">{{ a.vaqt|date:"d.m H:i" }} · {{ a.login }}</span></div>{% endfor %}</div>{% endif %}
+  </div>
+</div>
+
+{% elif qadam == 2 %}
+<div class="grid" style="grid-template-columns:340px minmax(0,1fr);align-items:start">
+  <div class="card">
+    <div class="card-h">{% icon 'file' 22 %}<h3>Tekshirish natijalari</h3></div>
+    <div class="card-b">
+      <div class="sess" style="margin-bottom:14px"><span style="color:#1d8f4e">{% icon 'file-check' 26 %}</span><div><b>{{ natija.fayl }}</b><br><small class="muted">{{ natija.hajm|filesizeformat }} · {{ stat.jami }} qator</small></div></div>
+      <a class="res-row green" href="?korish=hammasi">{% icon 'check-circle' 20 %}<span>To'g'ri yozuvlar</span><b>{{ stat.togri }} ta</b></a>
+      <a class="res-row orange" href="?korish=ogoh">{% icon 'alert' 20 '' 2.2 %}<span>Ogohlantirishlar</span><b>{{ stat.ogoh }} ta</b></a>
+      <a class="res-row red" href="?korish=xato">{% icon 'x-circle' 20 %}<span>Xatoliklar</span><b>{{ stat.xato }} ta</b></a>
+      <form method="post" action="{% url 'import_tasdiqla' %}" style="margin-top:16px;display:grid;gap:10px">{% csrf_token %}
+        <label class="set-row fs-14"><input type="checkbox" name="ogoh" value="1" checked style="width:18px;height:18px"> Ogohlantirishli yozuvlarni ham kiritish</label>
+        <button class="btn btn-primary btn-lg" {% if stat.togri|add:stat.ogoh == 0 %}disabled{% endif %}>{% icon 'check' 18 %} Tasdiqlab import qilish</button>
+        <button class="btn btn-ghost" name="bekor" value="1">{% icon 'chevron-left' 18 %} Ortga (boshqa fayl)</button>
+      </form>
+      <p class="muted fs-125" style="margin:10px 0 0">Xatolik bor qatorlar bazaga kiritilmaydi. Har bir import «qabul» buyrug'i sifatida qayd etiladi.</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h">{% icon 'list' 22 %}<h3>Qatorlar</h3>
+      <div class="right tabs"><a href="?korish=hammasi" class="{% if korinish == 'hammasi' %}on{% endif %}">Barchasi</a><a href="?korish=ogoh" class="{% if korinish == 'ogoh' %}on{% endif %}">Ogohlantirish</a><a href="?korish=xato" class="{% if korinish == 'xato' %}on{% endif %}">Xato</a></div></div>
+    <div class="table-wrap" style="padding:0 14px 8px">
+      <table class="t fs-135"><thead><tr><th>Qator</th><th>F.I.Sh.</th><th>Guruh</th><th>Holat</th><th>Izoh</th></tr></thead><tbody>
+      {% for r in page %}<tr><td>{{ r.n }}</td><td><b class="fw-5">{{ r.fish|default:"—" }}</b></td><td>{{ r.guruh }}</td>
+        <td>{% if r.xatolar %}<span class="badge sm red">Xato</span>{% elif r.ogoh %}<span class="badge sm orange">Ogohlantirish</span>{% else %}<span class="badge sm green">To'g'ri</span>{% endif %}</td>
+        <td class="fs-125">{% for x in r.xatolar %}<div style="color:#c0262d">• {{ x }}</div>{% endfor %}{% for x in r.ogoh %}<div style="color:#b86a00">• {{ x }}</div>{% endfor %}</td></tr>
+      {% empty %}<tr><td colspan="5" class="empty">Qator yo'q</td></tr>{% endfor %}</tbody></table>
+    </div>
+    <div class="pager"><span class="muted">{{ page.paginator.count }} ta qator</span><div class="pages">
+      {% if page.has_previous %}<a class="pg" href="{% qs page=page.previous_page_number %}">{% icon 'chevron-left' 18 %}</a>{% endif %}
+      <span class="pg on">{{ page.number }}</span><span class="muted">/ {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="pg" href="{% qs page=page.next_page_number %}">{% icon 'chevron-right' 18 %}</a>{% endif %}</div></div>
+  </div>
+</div>
+
+{% else %}
+<div class="card" style="max-width:720px;margin:0 auto;padding:36px;text-align:center">
+  <span class="c-ok">{% icon 'check-circle' 72 %}</span>
+  <h2 style="margin:12px 0 6px">Import yakunlandi</h2>
+  {% if yakun %}<p class="fs-17"><b>{{ yakun.soni }}</b> ta talaba bazaga kiritildi{% if yakun.otkazildi %}, <b>{{ yakun.otkazildi }}</b> ta qator o'tkazib yuborildi{% endif %}.</p>
+  <p class="muted">Fayl: {{ yakun.fayl }} · Buyruq: № {{ yakun.buyruq }}</p>{% endif %}
+  <div style="display:flex;gap:12px;justify-content:center;margin-top:18px">
+    <a class="btn btn-primary" href="{% url 'talabalar' %}">{% icon 'users' 18 %} Talabalar ro'yxati</a>
+    <a class="btn btn-ghost" href="{% url 'smart_data' %}">{% icon 'shield-check' 18 %} Sifatni tekshirish</a>
+    <a class="btn btn-ghost" href="{% url 'smart_import' %}">{% icon 'upload' 18 %} Yangi import</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+  var dz = document.getElementById("drop");
+  if (dz) {
+    ["dragenter", "dragover"].forEach(function (e) { dz.addEventListener(e, function (ev) { ev.preventDefault(); dz.classList.add("over"); }); });
+    ["dragleave", "drop"].forEach(function (e) { dz.addEventListener(e, function (ev) { ev.preventDefault(); dz.classList.remove("over"); }); });
+    dz.addEventListener("drop", function (ev) { var inp = dz.querySelector("input"); inp.files = ev.dataTransfer.files; dz.closest("form").submit(); });
+  }
+</script>
+{% endblock %}

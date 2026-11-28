@@ -1,0 +1,29 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}{{ d.sarlavha }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="ph-icon">{% icon 'eye' 36 %}</span>
+  <div><h1 style="font-size:28px">{{ d.sarlavha }}</h1><p>{{ meta }}</p></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'hisobotlar' %}">{% icon 'chevron-left' 18 %} Hisobotlar</a>
+    <form method="post" action="{% url 'hisobot_yarat' %}" style="display:flex;gap:10px">{% csrf_token %}
+      {% for k, v in request.GET.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      <button class="btn btn-outline" name="format" value="pdf">{% icon 'download' 18 %} PDF</button>
+      <button class="btn btn-primary" name="format" value="xlsx">{% icon 'download' 18 %} Excel</button>
+    </form>
+  </div>
+</div>
+<div class="card">
+  <div class="table-wrap" style="padding:14px">
+    <table class="t">
+      <thead><tr>{% for h in d.head %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for r in rows %}<tr>{% for v in r %}<td>{{ v }}</td>{% endfor %}</tr>
+      {% empty %}<tr><td colspan="{{ d.head|length }}" class="empty">Ma'lumot topilmadi</td></tr>{% endfor %}
+      {% if d.jami %}<tr class="fw-7" style="background:var(--head)">{% for v in d.jami %}<td>{{ v }}</td>{% endfor %}</tr>{% endif %}
+      </tbody>
+    </table>
+    {% if kesildi %}<p class="muted" style="margin:12px 4px 0">Yana {{ kesildi|son }} ta qator to'liq ko'rinishda PDF/Excel faylda.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

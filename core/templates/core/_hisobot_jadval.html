@@ -1,0 +1,17 @@
+{% load ui %}<div class="table-wrap tw tw-b">
+  <table class="t">
+    <thead><tr><th>№</th><th>Hisobot nomi</th><th>Yaratilgan sana</th><th>Muallif</th><th class="c">Format</th><th class="c">Yuklab olish</th></tr></thead>
+    <tbody>
+    {% for h in hisobotlar %}
+      <tr>
+        <td>{{ start|add:forloop.counter0 }}</td>
+        <td><span class="fw-5" style="display:inline-flex;gap:10px;align-items:center"><span class="c-pri">{% if h.turi == 'kontingent' %}{% icon 'bars' 18 '' 2.4 %}{% elif h.turi == 'fakultet' %}{% icon 'users' 18 %}{% elif h.turi == 'status' %}{% icon 'cap' 18 %}{% elif h.turi == 'guruh' %}{% icon 'layers' 18 %}{% else %}{% icon 'trend' 18 %}{% endif %}</span>{{ h.nomi }}</span></td>
+        <td class="nowrap"><span class="c-mut">{% icon 'calendar' 16 %}</span> {{ h.yaratilgan|date:"d.m.Y H:i" }}</td>
+        <td>{% if h.muallif %}<div class="who"><span class="avatar" style="width:28px;height:28px;background:#2563eb;font-size:11px">{{ h.muallif.first_name|slice:':1'|default:h.muallif.username|slice:':1'|upper }}{{ h.muallif.last_name|slice:':1'|upper }}</span>{% if h.muallif.last_name or h.muallif.first_name %}{{ h.muallif.last_name }} {{ h.muallif.first_name }}{% else %}{{ h.muallif.username }}{% endif %}</div>{% else %}—{% endif %}</td>
+        <td class="c"><span class="fmt {{ h.format }}">{{ h.get_format_display }}</span></td>
+        <td class="c"><a class="btn btn-outline fs-14" style="height:32px;padding:0 14px" href="{% url 'hisobot_yuklash' h.pk %}">{% icon 'download' 16 %} Yuklab olish</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="6" class="empty">Hali hisobot yaratilmagan</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>

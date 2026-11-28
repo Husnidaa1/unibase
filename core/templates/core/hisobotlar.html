@@ -1,0 +1,105 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Hisobotlar{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="ph-icon">{% icon 'bars' 30 '' 2.4 %}</span>
+  <div><h1>Hisobotlar</h1><p>Hisobot konstruktori: istalgan turdagi hisobotni yaratish va PDF / Excel ga eksport qilish</p></div>
+  <div class="actions">{% include "core/_yil_sel.html" %}</div>
+</div>
+{% include "core/_hisobot_tabs.html" with t="konstruktor" %}
+
+<div class="stats stats-4">
+  <div class="stat blue"><span class="s-ic">{% icon 'file' 28 '' 1.8 %}</span><div class="s-label">Hisobot shablonlari</div><div class="s-value">{{ shablonlar }}</div>
+    <div class="s-sub">PDF va Excel formatida</div><span class="s-art">{% icon 'layers' 62 '' 1.4 %}</span></div>
+  <div class="stat green"><span class="s-ic">{% icon 'file-check' 28 '' 1.8 %}</span><div class="s-label">Yaratilgan hisobotlar</div><div class="s-value">{{ yaratilgan|son }}</div>
+    {% if osish is not None %}<div class="s-sub">{% if osish >= 0 %}<span class="up">{% icon 'arrow-up' 13 '' 2.6 %}+{{ osish|foiz }}</span>{% else %}<span class="down">▼ {{ osish|foiz }}</span>{% endif %} (o'tgan 30 kunga nisbatan)</div>{% endif %}</div>
+  <div class="stat orange"><span class="s-ic">{% icon 'calendar-grid' 28 '' 1.8 %}</span><div class="s-label">Bu oyda yaratilgan</div><div class="s-value">{{ bu_oy }}</div>
+    <div class="s-sub">{% if oxirgi %}Oxirgisi: {{ oxirgi.yaratilgan|date:"d.m.Y H:i" }}{% else %}Hali hisobot yo'q{% endif %}</div></div>
+  <div class="stat violet"><span class="s-ic">{% icon 'download' 28 '' 1.8 %}</span><div class="s-label">Eksport formatlari</div><div class="s-value">PDF, Excel</div>
+    <div class="s-sub">2 ta format</div>
+    <span class="s-art" style="display:flex;gap:4px;opacity:.9;top:auto;bottom:10px;transform:none">
+      <svg width="36" height="44" viewBox="0 0 36 44"><path d="M3 2h21l9 9v31H3z" fill="#fff" stroke="#c9b5f3" stroke-width="2"/><rect x="0" y="26" width="26" height="12" rx="3" fill="#a98ce8"/><text x="13" y="35" font-size="8" font-weight="700" fill="#fff" text-anchor="middle" font-family="Inter">PDF</text></svg>
+      <svg width="36" height="44" viewBox="0 0 36 44"><path d="M3 2h21l9 9v31H3z" fill="#fff" stroke="#c9b5f3" stroke-width="2"/><rect x="0" y="26" width="30" height="12" rx="3" fill="#a98ce8"/><text x="15" y="35" font-size="7.5" font-weight="700" fill="#fff" text-anchor="middle" font-family="Inter">XLSX</text></svg>
+    </span></div>
+</div>
+
+<div class="grid" style="grid-template-columns:1fr 1.03fr;margin-bottom:18px">
+  <form class="card" id="rb" method="post" action="{% url 'hisobot_yarat' %}">{% csrf_token %}
+    <div class="card-h">{% icon 'sliders' 24 %}<h3>Hisobot yaratish <span style="font-weight:400">(hisobot konstruktori)</span></h3>
+      <div class="right dropdown"><button type="button" class="link-chip" data-toggle style="border:0;cursor:pointer">{% icon 'layers' 16 %} Shablondan yaratish {% icon 'arrow-right' 14 %}</button>
+        <div class="menu" style="min-width:290px">{% for k, v in turlar %}<a href="#" data-shablon="{{ k }}">{% icon 'file' 16 %} {{ v }}</a>{% endfor %}</div></div>
+    </div>
+    <div class="card-b">
+      <div class="rb-grid">
+        <div class="field"><label>Yil</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'calendar' 18 '' 1.8 %}</span><select name="yil">{% for y in yillar %}<option value="{{ y.pk }}" {% if y.pk == tanlangan.pk %}selected{% endif %}>{{ y.nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span></div>
+        <div class="field"><label>Fakultet</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'landmark' 18 '' 1.8 %}</span><select name="fakultet"><option value="">Barcha fakultetlar</option>{% for f in fakultetlar %}<option value="{{ f.pk }}">{{ f.nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span></div>
+        <div class="field"><label>Guruh</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'users' 18 '' 1.8 %}</span><select name="guruh"><option value="">Barcha guruhlar</option>{% for pk, nom in guruhlar %}<option value="{{ pk }}">{{ nom }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span></div>
+      </div>
+      <div class="rb-grid" style="grid-template-columns:1fr 1.25fr;margin-top:14px">
+        <div class="field"><label>Status</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'activity' 18 '' 1.8 %}</span><select name="status">{% for k, v in statuslar %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span></div>
+        <div class="field"><label>Hisobot turi</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'layers' 18 '' 1.8 %}</span><select name="turi" id="rbTuri">{% for k, v in turlar %}<option value="{{ k }}" {% if k == turi %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px">
+        <button class="export-btn pdf" name="format" value="pdf">
+          <svg width="30" height="36" viewBox="0 0 30 36"><path d="M2 1h18l8 8v26H2z" fill="#fff" stroke="#e5483f" stroke-width="2"/><rect x="0" y="19" width="22" height="11" rx="2" fill="#e5483f"/><text x="11" y="27.5" font-size="7.5" font-weight="700" fill="#fff" text-anchor="middle" font-family="Inter">PDF</text></svg>
+          PDF ga eksport qilish</button>
+        <button class="export-btn xls" name="format" value="xlsx">
+          <svg width="32" height="36" viewBox="0 0 32 36"><rect x="9" y="2" width="21" height="32" rx="2" fill="#fff" stroke="#1d8f4e" stroke-width="2"/><path d="M15 10h10M15 16h10M15 22h10M15 28h10" stroke="#1d8f4e" stroke-width="1.6"/><rect x="1" y="9" width="18" height="18" rx="2" fill="#1d8f4e"/><path d="m6 13 8 10M14 13l-8 10" stroke="#fff" stroke-width="2.2"/></svg>
+          Excel ga eksport qilish</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="card-h">{% icon 'eye' 24 %}<h3>Hisobot mazmuni <span style="font-weight:400">(oldindan ko'rish)</span></h3>
+      <div class="right"><a class="link-chip" id="fullView" href="{% url 'hisobot_korish' %}" target="_blank">To'liq ko'rish {% icon 'arrow-right' 14 %}</a></div></div>
+    <div class="card-b" style="display:grid;grid-template-columns:1fr 190px;gap:14px;align-items:start">
+      <div><b class="fs-16" id="pvTitle">Kontingent hisoboti — qisqacha ma'lumot</b>
+        <div class="chart-box" style="height:200px;margin-top:8px"><canvas id="chPv"></canvas></div></div>
+      <div class="stack-10">
+        <div class="mini-stat" style="background:#e2eefc"><span class="c-pri">{% icon 'user-plus' 28 '' 1.7 %}</span><div><small>Jami talabalar</small><b id="pvJami">—</b></div></div>
+        <div class="mini-stat" style="background:#dcf5e5"><span style="color:#16833f">{% icon 'cap' 28 '' 1.7 %}</span><div><small>Faol talabalar</small><b id="pvFaol">—</b></div></div>
+        <div class="mini-stat" style="background:#fde9d5"><span style="color:#e2700f">{% icon 'pause' 28 '' 1.7 %}</span><div><small>Akademik ta'til</small><b id="pvTatil">—</b></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-h pb-12">{% icon 'pie' 24 %}<h3>So'nggi hisobotlar</h3>
+    <div class="right"><a class="link-chip" href="{% url 'hisobotlar_barchasi' %}">Barcha hisobotlar {% icon 'arrow-right' 14 %}</a></div></div>
+  {% include "core/_hisobot_jadval.html" with hisobotlar=songgi start=1 %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var form = document.getElementById("rb"), chart = null, fmt = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "); };
+  function params() {
+    var p = new URLSearchParams();
+    ["yil", "fakultet", "guruh", "status", "turi"].forEach(function (k) { p.set(k, form.elements[k].value); });
+    return p;
+  }
+  function load() {
+    var p = params();
+    document.getElementById("fullView").href = "{% url 'hisobot_korish' %}?" + p.toString();
+    document.getElementById("pvTitle").textContent = form.elements.turi.selectedOptions[0].text + " — qisqacha ma'lumot";
+    p.set("json", "1");
+    fetch("{% url 'hisobot_korish' %}?" + p.toString()).then(function (r) { return r.json(); }).then(function (d) {
+      document.getElementById("pvJami").textContent = fmt(d.jami);
+      document.getElementById("pvFaol").textContent = fmt(d.faol);
+      document.getElementById("pvTatil").textContent = fmt(d.tatil);
+      if (chart) chart.destroy();
+      var mx = Math.max.apply(null, d.data.concat([1]));
+      chart = UB.bar("chPv", d.labels, d.data, d.data.map(function (_, i) { return i === 0 ? "#1f63d8" : "#8cc0f5"; }),
+        {max: UB.niceMax(mx, mx > 2000 ? 1000 : mx > 200 ? 100 : 10), step: mx > 2000 ? 1000 : undefined, xSize: 11.5});
+    });
+  }
+  form.addEventListener("change", load);
+  document.querySelectorAll("[data-shablon]").forEach(function (a) {
+    a.addEventListener("click", function (e) { e.preventDefault(); form.elements.turi.value = a.dataset.shablon; load(); a.closest(".dropdown").classList.remove("open"); });
+  });
+  load();
+})();
+</script>
+{% endblock %}

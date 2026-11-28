@@ -1,0 +1,115 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Xavfsizlik markazi{% endblock %}
+{% block search_ph %}Talaba, guruh, ID yoki hujjatni qidirish...{% endblock %}
+{% block content %}
+<div class="sec-hero">
+  <span class="sdc-shield" style="width:78px;height:78px;border-radius:20px">{% icon 'shield-check' 44 '' 2 %}</span>
+  <div><h1>Xavfsizlik markazi</h1><p>Tizimning xavfsizligi, kirishlar, audit va zaxira nusxalarini boshqarish</p></div>
+  <svg class="sec-uni" viewBox="0 0 520 150" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+    <g fill="#3f8a4f" opacity=".85"><circle cx="40" cy="118" r="32"/><circle cx="490" cy="112" r="34"/><circle cx="80" cy="132" r="22"/></g>
+    <path d="M110 64 290 18l180 46z" fill="#eef2f8" stroke="#c3cee0"/>
+    <text x="285" y="56" font-size="17" font-weight="700" fill="#2b3a55" text-anchor="middle" font-family="Inter" transform="rotate(-8 285 56)">UNIVERSITET</text>
+    <rect x="112" y="64" width="356" height="14" fill="#e2e8f2"/>
+    <g fill="#f8fafd" stroke="#c3cee0">{% for x in "123456789abcd" %}<rect x="{{ forloop.counter0|mul:26|add:124 }}" y="78" width="12" height="62"/>{% endfor %}</g>
+    <rect x="104" y="140" width="372" height="10" fill="#e2e8f2"/>
+  </svg>
+</div>
+
+<div class="sec-row">
+  <div class="card scard green"><span class="si">{% icon 'shield-check' 30 '' 2 %}</span><div><small>Tizim holati</small><b>{% if ball >= 80 %}Xavfsiz{% elif ball >= 50 %}O'rtacha{% else %}Xavf ostida{% endif %}</b></div><span class="sb">{{ ball }}%</span></div>
+  <div class="card scard"><span class="si blue">{% icon 'user-round' 30 '' 1.8 %}</span><div><small>Faol foydalanuvchilar (7 kun)</small><b>{{ faol }} ta</b></div>{% if faol_osish is not None %}<span class="pct {% if faol_osish >= 0 %}up{% else %}down{% endif %}">{% if faol_osish >= 0 %}▲ +{% else %}▼ {% endif %}{{ faol_osish|foiz:0 }}</span>{% endif %}</div>
+  <div class="card scard red"><span class="si">{% icon 'shield' 30 '' 2 %}</span><div><small>Xavfsizlik ogohlantirishlari</small><b>{{ ogoh|length }} ta</b></div></div>
+  <div class="card scard"><span class="si blue">{% icon 'database' 30 '' 1.8 %}</span><div><small>Oxirgi zaxira nusxasi</small><b class="fs-18">{% if zaxira %}{{ zaxira.vaqt|date:"d.m.Y, H:i" }}{% else %}Yo'q{% endif %}</b></div>{% if zaxira %}<span class="c-ok">{% icon 'check-circle' 24 %}</span>{% endif %}</div>
+</div>
+
+<div class="sec-grid">
+  <div class="sec-main">
+    <div class="grid" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
+      <div class="card">
+        <form class="card-h" method="get">{% icon 'bars' 22 '' 2.6 %}<h3>Kirishlar statistikasi</h3>
+          <div class="right"><span class="sel"><select class="fs-135" name="davr" data-autosubmit style="height:34px"><option value="7">Oxirgi 7 kun</option><option value="30" {% if davr == 30 %}selected{% endif %}>Oxirgi 30 kun</option></select>{% icon 'chevron-down' 15 %}</span></div></form>
+        <div class="card-b"><div class="chart-box" style="height:210px"><canvas id="chKir"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-h">{% icon 'bars' 22 '' 2.6 %}<h3>Kirishlar manbai</h3></div>
+        <div class="card-b" style="display:flex;gap:18px;align-items:center">
+          <div class="ring" style="width:170px;height:170px;flex:none"><canvas id="chManba"></canvas><div class="val"><div><b style="font-size:26px;color:var(--text)">{{ manba_jami|son }}</b><br><span>ta kirish</span></div></div></div>
+          <ul class="legend f-1" style="gap:14px">{% for nom, n, p, ik in manba %}<li style="align-items:center"><span class="c-pri">{% icon ik 20 '' 1.8 %}</span><span class="f-1">{{ nom }}</span><b class="fs-15">{{ p|floatformat:0 }}%</b></li>{% endfor %}</ul>
+        </div>
+      </div>
+    </div>
+    <div class="grid" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);margin-top:18px">
+      <div class="card">
+        <div class="card-h">{% icon 'user-round' 22 %}<h3>So'nggi kirishlar</h3><div class="right"><a class="link-chip" style="background:none" href="{% url 'ozgarishlar' %}?amal=kirish">Barchasini ko'rish {% icon 'arrow-right' 14 %}</a></div></div>
+        <div class="table-wrap tw tw-b"><table class="t fs-13"><thead><tr><th>Foydalanuvchi</th><th>Rol</th><th>IP manzil</th><th class="c">Qurilma</th><th>Vaqt</th><th>Holat</th></tr></thead><tbody>
+        {% for k in songgi %}<tr><td><div class="who"><span class="avatar" style="width:30px;height:30px;background:#2563eb;font-size:11px">{{ k.login|slice:':2'|upper }}</span><span><b class="fw-6">{{ k.foydalanuvchi.get_full_name|default:k.login|truncatechars:18 }}</b><br><small class="muted">{{ k.login }}</small></span></div></td>
+          <td><span class="badge sm violet">{% if k.foydalanuvchi %}{{ k.rol }}{% else %}—{% endif %}</span></td><td class="muted">{{ k.ip|default:"—" }}</td>
+          <td class="c c-mut">{% if k.qurilma == 'Telefon' %}{% icon 'phone-o' 18 %}{% elif k.qurilma == 'Planshet' %}{% icon 'tablet' 18 %}{% else %}{% icon 'monitor' 18 %}{% endif %}</td>
+          <td class="nowrap">{{ k.vaqt|date:"d.m, H:i" }}</td>
+          <td>{% if k.amal == 'kirish' %}<span class="badge sm green">Muvaffaqiyatli</span>{% else %}<span class="badge sm red">Muvaffaqiyatsiz</span>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="6" class="empty">Kirishlar yo'q</td></tr>{% endfor %}</tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="card-h">{% icon 'history' 22 %}<h3>Audit log <span class="fs-14" style="font-weight:400">(o'zgarishlar tarixi)</span></h3><div class="right"><a class="link-chip" style="background:none" href="{% url 'ozgarishlar' %}">Barchasini ko'rish {% icon 'arrow-right' 14 %}</a></div></div>
+        <div class="card-b"><ul class="feed">{% for x in audit %}<li class="{% if x.amal == 'yaratish' or x.amal == 'import' %}green{% elif x.amal == 'ochirish' %}orange{% else %}blue{% endif %}"><span class="fi">{% if x.amal == 'yaratish' %}{% icon 'plus' 16 '' 3 %}{% elif x.amal == 'ochirish' %}{% icon 'trash' 15 %}{% else %}{% icon 'pencil' 15 %}{% endif %}</span>
+          <div><b>{{ x.get_amal_display }}: {{ x.obyekt_turi }}</b><small>{{ x.obyekt|truncatechars:40 }} · {{ x.login|default:"tizim" }}</small></div><time>{{ x.vaqt|date:"d.m"}}<br>{{ x.vaqt|date:"H:i" }}</time></li>{% empty %}<li class="muted">Yozuv yo'q</li>{% endfor %}</ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-side">
+    <div class="card">
+      <div class="card-h"><span style="color:#e5483f">{% icon 'bell' 22 %}</span><h3>Xavfsizlik ogohlantirishlari</h3><div class="right"><span class="count-dot">{{ ogoh|length }}</span></div></div>
+      <div class="card-b stack-10">
+        {% for o in ogoh|slice:":4" %}<div class="alert-row {{ o.daraja }}"><span class="ar-ic">{% icon 'alert' 20 '' 2.2 %}</span><div><b>{{ o.nom }}</b><small>{{ o.izoh }}</small></div>{% if o.vaqt %}<time>{{ o.vaqt|date:"d.m H:i" }}</time>{% endif %}</div>
+        {% empty %}<div class="ok-box" style="padding:10px 14px">{% icon 'check-circle' 20 %} Ogohlantirishlar yo'q</div>{% endfor %}
+        <a class="alert-all" href="{% url 'ozgarishlar' %}?amal=xato_kirish">Barcha ogohlantirishlarni ko'rish {% icon 'arrow-right' 15 %}</a>
+      </div>
+    </div>
+    <div class="card sec-mini"><span class="si blue">{% icon 'users' 26 '' 1.8 %}</span><div><b>Rollar va ruxsatlar</b><small>{{ rollar_soni }} ta rol, {{ ruxsatlar_soni }} ta ruxsat</small></div><a class="link-chip" href="{% url 'admin_panel' %}">Boshqarish {% icon 'arrow-right' 14 %}</a></div>
+    <div class="card">
+      <div class="sec-mini" style="padding:16px 18px 6px"><span class="si blue">{% icon 'database' 26 '' 1.8 %}</span><div><b>Zaxira va tiklash</b><small>{% if zaxira %}Oxirgi zaxira: {{ zaxira.vaqt|date:"d.m.Y, H:i" }} ({{ zaxira.hajm }}){% else %}Zaxira nusxa yo'q{% endif %}</small></div></div>
+      <div class="card-b" style="display:flex;gap:10px">
+        <form class="f-1" method="post" action="{% url 'zaxira_yarat' %}">{% csrf_token %}<button class="btn btn-primary w-100">{% icon 'cloud-up' 18 %} Zaxira nusxasini yaratish</button></form>
+        <button class="btn btn-ghost" type="button" onclick="document.getElementById('tiklashModal').classList.add('open')" {% if not zaxiralar %}disabled{% endif %}>{% icon 'refresh' 18 %} Tiklash</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec-mini" style="padding:16px 18px 6px"><span class="si blue">{% icon 'activity2' 26 %}</span><div><b>Tizim sog'lig'i</b><small>{% if sog.foiz == 100 %}Barcha xizmatlar normal ishlayapti{% else %}Ba'zi xizmatlarda muammo bor{% endif %} · DB {{ sog.ping|floatformat:1 }} ms</small></div><b class="health {% if sog.foiz < 100 %}bad{% endif %}">{{ sog.foiz }}%</b></div>
+      <div class="card-b" style="display:flex;gap:8px;flex-wrap:wrap">{% for nom, ok in sog.xizmat %}<span class="svc {% if not ok %}bad{% endif %}">{% if ok %}{% icon 'check-circle' 15 %}{% else %}{% icon 'x-circle' 15 %}{% endif %} {{ nom }}</span>{% endfor %}</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:18px;align-items:start">
+  <div class="card"><div class="card-h">{% icon 'shield-check' 22 %}<h3>Xavfsizlik sozlamalari holati</h3></div>
+    <div class="card-b">{% for nom, ok in tekshiruv %}<div class="set-row"><span style="color:{% if ok %}#16a34a{% else %}#d0342c{% endif %}">{% if ok %}{% icon 'check-circle' 20 %}{% else %}{% icon 'x-circle' 20 %}{% endif %}</span><span class="lbl">{{ nom }}</span></div>{% endfor %}
+      <a class="link-chip" href="{% url 'admin_panel' %}#xavfsizlik">Sozlash {% icon 'arrow-right' 14 %}</a></div></div>
+  <div class="card"><div class="card-h">{% icon 'monitor' 22 %}<h3>Faol sessiyalar</h3>
+      <form class="right" method="post" action="{% url 'sessiyalarni_tugat' %}">{% csrf_token %}<button class="link-chip" style="border:0;cursor:pointer;background:#fde1df;color:#c0262d">Boshqalarini tugatish</button></form></div>
+    <div class="card-b stack-8">{% for s, u in sessiyalar|slice:":5" %}<div class="sess"><span class="avatar fs-12" style="width:32px;height:32px;background:#2563eb">{{ u.username|slice:':2'|upper }}</span>
+      <div><b>{{ u.get_full_name|default:u.username }}</b>{% if s.session_key == joriy_sessiya %} <span class="badge sm green">Siz</span>{% endif %}<br><small class="muted">Amal qiladi: {{ s.expire_date|date:"d.m.Y H:i" }}</small></div></div>
+    {% empty %}<p class="muted">Faol sessiya yo'q</p>{% endfor %}</div></div>
+  <div class="card"><div class="card-h">{% icon 'database' 22 %}<h3>Zaxira nusxalar</h3></div>
+    <div class="card-b stack-8">{% for z in zaxiralar %}<div class="sess"><span class="c-pri">{% icon 'database' 22 '' 1.8 %}</span><div class="f-1"><b class="fs-13">{{ z.nom }}</b><br><small class="muted">{{ z.vaqt|date:"d.m.Y H:i" }} · {{ z.hajm }}</small></div>
+      <a class="icon-btn" href="{% url 'zaxira_fayl' z.nom %}" title="Yuklab olish">{% icon 'download' 18 %}</a></div>{% empty %}<p class="muted">Zaxira nusxa hali yaratilmagan.</p>{% endfor %}</div></div>
+</div>
+
+<div class="modal-bg" id="tiklashModal">
+  <form class="modal" method="post" action="{% url 'zaxira_tiklash' %}" style="max-width:520px">{% csrf_token %}
+    <h3>{% icon 'refresh' 20 %} Zaxira nusxadan tiklash</h3>
+    <div class="alert error" style="margin:10px 0">{% icon 'alert' 18 %} Bazadagi barcha joriy ma'lumotlar o'chiriladi va tanlangan nusxa bilan almashtiriladi. Jarayon bir necha daqiqa davom etadi — sahifani yopmang. Tiklashdan so'ng tizimga qayta kirasiz.</div>
+    <div class="field" style="margin-bottom:12px"><label>Zaxira nusxa</label><select name="nom">{% for z in zaxiralar %}<option value="{{ z.nom }}">{{ z.vaqt|date:"d.m.Y H:i" }} — {{ z.hajm }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Tasdiqlash uchun <b>TIKLASH</b> deb yozing</label><input class="input" name="tasdiq" autocomplete="off" required></div>
+    <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="this.closest('.modal-bg').classList.remove('open')">Bekor qilish</button><button class="btn btn-danger" onclick="var b=this;setTimeout(function(){b.disabled=true;b.textContent='Tiklanmoqda, kuting...'},0)">{% icon 'refresh' 18 %} Tiklash</button></div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  var C = {{ ch|safe }};
+  var mx = Math.max.apply(null, C.data.concat([5]));
+  UB.line("chKir", C.labels, C.data, {min: 0, max: Math.ceil(mx * 1.3 / 10) * 10, xSize: 12});
+  UB.donut("chManba", ["Kompyuter", "Telefon", "Planshet", "Boshqa"], C.manba, ["#1d66e0", "#16c46a", "#7c6cf0", "#e86bd0"], {cutout: "76%", labels: false});
+</script>
+{% endblock %}

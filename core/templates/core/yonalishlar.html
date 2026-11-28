@@ -1,0 +1,95 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Yo'nalishlar{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="ph-icon">{% icon 'book' 40 '' 2 %}</span>
+  <div><h1>Yo'nalishlar</h1><p>Universitet ta'lim yo'nalishlari (educational programs) ro'yxati va boshqaruvi</p></div>
+  <div class="actions"><a class="btn btn-primary btn-lg" href="{% url 'yonalish_yangi' %}">{% icon 'plus' 22 %} Yangi yo'nalish</a></div>
+</div>
+
+<div class="stats" style="grid-template-columns:1.04fr 1fr 1.06fr 1.06fr">
+  <div class="stat blue">
+    <span class="s-ic">{% icon 'layers' 28 '' 1.8 %}</span>
+    <div class="s-label">Jami yo'nalishlar</div><div class="s-value">{{ jami }}</div>
+    {% if osish is not None %}<div class="s-sub"><span class="up">{% icon 'arrow-up' 13 '' 2.6 %}{% if osish >= 0 %}+{% endif %}{{ osish|foiz }}</span>&nbsp;&nbsp; o'tgan yilga nisbatan</div>{% endif %}
+    <span class="s-art">{% icon 'book' 58 '' 1.4 %}</span>
+  </div>
+  <div class="stat green">
+    <span class="s-ic">{% icon 'cap' 28 '' 1.8 %}</span>
+    <div class="s-label">Bakalavr yo'nalishlari</div><div class="s-value">{{ bak }}</div>
+    <span class="s-pill">{{ bak_f|foiz }}</span>
+  </div>
+  <div class="stat orange">
+    <span class="s-ic">{% icon 'layers' 28 '' 1.8 %}</span>
+    <div class="s-label">Magistratura yo'nalishlari</div><div class="s-value">{{ mag }}</div>
+    <span class="s-pill">{{ mag_f|foiz }}</span>
+  </div>
+  <div class="stat violet">
+    <span class="s-ic">{% icon 'users' 28 '' 1.8 %}</span>
+    <div class="s-label">Faol qabul jarayonlari</div><div class="s-value">{{ qabul }}</div>
+    <span class="s-art">{% icon 'megaphone' 58 '' 1.4 %}</span>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns:1fr 1.18fr;margin-bottom:18px">
+  <div class="card">
+    <div class="card-h">{% icon 'pie' 24 %}<h3>Yo'nalishlar taqsimoti (ta'lim darajasi bo'yicha)</h3></div>
+    <div class="card-b" style="display:flex;align-items:center;gap:60px;padding-left:70px">
+      <div class="chart-box" style="width:200px;height:200px;flex:none">
+        <canvas id="chDaraja"></canvas>
+        <div class="ring-center"><div><b style="font-size:24px">{{ jami }}</b><br><span class="fs-16">yo'nalish</span></div></div>
+      </div>
+      <ul class="legend" style="gap:26px">
+        <li><span class="sw" style="background:#0f4fc4"></span><div><b>Bakalavr – {{ bak }}</b><small>({{ bak_f|foiz }})</small></div></li>
+        <li><span class="sw" style="background:#8cc4f5"></span><div><b>Magistratura – {{ mag }}</b><small>({{ mag_f|foiz }})</small></div></li>
+      </ul>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h">{% icon 'trend' 24 %}<h3>Yo'nalishlar sonining dinamikasi</h3></div>
+    <div class="card-b"><div class="chart-box" style="height:190px"><canvas id="chDin"></canvas></div></div>
+  </div>
+</div>
+
+<form class="filters" method="get">
+  <span class="f-label">{% icon 'filter' 22 '' 1.8 %} Filtrlar:</span>
+  <span class="sel"><select name="fakultet" data-autosubmit><option value="">Fakultet (Barchasi)</option>{% for f in fakultetlar %}<option value="{{ f.pk }}" {% if request.GET.fakultet == f.pk|stringformat:'s' %}selected{% endif %}>{{ f.nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 20 %}</span>
+  <span class="sel"><select name="daraja" data-autosubmit><option value="">Ta'lim darajasi (Barchasi)</option>{% for k, v in darajalar %}<option value="{{ k }}" {% if request.GET.daraja == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>{% icon 'chevron-down' 20 %}</span>
+  <span class="sel"><select name="muddat" data-autosubmit><option value="">O'qish davomiyligi (Barchasi)</option>{% for m in muddatlar %}<option value="{{ m }}" {% if request.GET.muddat == m|stringformat:'s' %}selected{% endif %}>{{ m }} yil</option>{% endfor %}</select>{% icon 'chevron-down' 20 %}</span>
+  <span class="sel"><select name="tolov" data-autosubmit><option value="">To'lov turi (Barchasi)</option><option value="grant" {% if request.GET.tolov == 'grant' %}selected{% endif %}>Grant</option><option value="kontrakt" {% if request.GET.tolov == 'kontrakt' %}selected{% endif %}>Kontrakt</option></select>{% icon 'chevron-down' 20 %}</span>
+  <a class="btn btn-outline" href="{% url 'yonalishlar' %}" style="padding:0 18px">{% icon 'refresh' 18 %} Filtrlarni tozalash</a>
+</form>
+
+<div class="card">
+  <div class="card-h pb-12">{% icon 'list' 24 %}<h3>Ta'lim yo'nalishlari ro'yxati ({{ topildi }})</h3></div>
+  <div class="table-wrap tw">
+    <table class="t">
+      <thead><tr><th class="c">№</th><th>Yo'nalish kodi</th><th>Yo'nalish nomi</th><th>Fakultet</th><th class="c">Ta'lim darajasi</th><th class="c">O'qish davomiyligi</th><th>To'lov turi mavjudligi</th><th class="c">Talabalar soni</th><th></th></tr></thead>
+      <tbody>
+      {% for y in page %}
+        <tr>
+          <td class="c">{{ page.start_index|add:forloop.counter0 }}</td>
+          <td>{{ y.kod }}</td>
+          <td>{{ y.nomi }}</td>
+          <td><div class="who"><span style="{{ y.kafedra.fakultet_id|fak_badge }};background:none">{% icon y.kafedra.fakultet.ikonka 21 %}</span>{{ y.kafedra.fakultet.nomi }}</div></td>
+          <td class="c"><span class="badge sm {% if y.daraja == 'bakalavr' %}green{% else %}blue{% endif %}" style="min-width:80px">{{ y.get_daraja_display }}</span></td>
+          <td class="c">{{ y.oqish_muddati }} yil</td>
+          <td class="nowrap">{% if y.grant_mavjud %}<span class="badge green sm" style="min-width:64px">Grant</span>{% endif %} {% if y.kontrakt_mavjud %}<span class="badge blue sm" style="min-width:82px">Kontrakt</span>{% endif %}</td>
+          <td class="c">{{ y.talabalar_soni|son }}</td>
+          <td class="c"><span class="dropdown"><button class="more-btn" data-toggle>{% icon 'dots' 18 %}</button>
+            <div class="menu"><a href="{% url 'guruhlar' %}?q={{ y.nomi|urlencode }}">{% icon 'group' 18 %} Guruhlari</a><a href="{% url 'yonalish_edit' y.pk %}">{% icon 'pencil' 18 %} Tahrirlash</a><button class="danger" data-confirm="{% url 'yonalish_delete' y.pk %}" data-text="«{{ y.nomi }}» o'chiriladi.">{% icon 'trash' 18 %} O'chirish</button></div></span></td>
+        </tr>
+      {% empty %}<tr><td colspan="9" class="empty">Yo'nalish topilmadi</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/_pager.html" with birlik="yo'nalish" %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  UB.donut("chDaraja", ["Bakalavr", "Magistratura"], {{ ch_daraja|safe }}, ["#0f4fc4", "#8cc4f5"], {cutout: "55%", border: 0, dark: [1], labelSize: 15});
+  var d = {{ ch_dinamika|safe }};
+  UB.line("chDin", d.labels, d.data, {min: d.min, max: d.max, step: 5});
+</script>
+{% endblock %}

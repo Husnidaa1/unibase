@@ -1,0 +1,35 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}O'zgarishlar tarixi{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="ph-icon">{% icon 'history' 38 '' 2 %}</span>
+  <div><h1>O'zgarishlar tarixi</h1><p>Audit jurnali: kim, qachon, qaysi ma'lumotni o'zgartirgani</p></div>
+</div>
+<form class="filters" method="get" style="flex-wrap:wrap">
+  <span class="f-label">{% icon 'filter' 20 '' 1.8 %} Filtrlar:</span>
+  <div class="search-in" style="flex:1.2;min-width:200px">{% icon 'search' 18 %}<input class="input" name="q" value="{{ request.GET.q }}" placeholder="Obyekt, login yoki IP..."></div>
+  <span class="sel"><select name="amal" data-autosubmit><option value="">Amal (barchasi)</option>{% for k, v in amallar %}<option value="{{ k }}" {% if request.GET.amal == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+  <span class="sel"><select name="foydalanuvchi" data-autosubmit><option value="">Foydalanuvchi</option>{% for l in loginlar %}<option {% if request.GET.foydalanuvchi == l %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+  <span class="sel"><select name="obyekt" data-autosubmit><option value="">Obyekt turi</option>{% for l in turlar %}<option {% if request.GET.obyekt == l %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+  <input class="input" type="date" name="dan" value="{{ request.GET.dan }}" style="width:150px" data-autosubmit>
+  <input class="input" type="date" name="gacha" value="{{ request.GET.gacha }}" style="width:150px" data-autosubmit>
+  <a class="btn btn-outline" href="?">{% icon 'refresh' 16 %} Tozalash</a>
+</form>
+<div class="card">
+  <div class="table-wrap" style="padding:14px">
+    <table class="t fs-14">
+      <thead><tr><th>Vaqt</th><th>Foydalanuvchi</th><th>Amal</th><th>Obyekt turi</th><th>Obyekt</th><th>O'zgarishlar</th><th>IP</th></tr></thead>
+      <tbody>
+      {% for a in page %}
+        <tr><td class="nowrap">{{ a.vaqt|date:"d.m.Y H:i:s" }}</td><td><b class="fw-6">{{ a.login|default:"—" }}</b></td><td>{% include "core/_amal_badge.html" %}</td>
+          <td>{{ a.obyekt_turi }}</td>
+          <td>{% if a.obyekt_turi == 'Talaba' %}{% if a.obyekt_id %}<a href="{% url 'talaba_detail' a.obyekt_id %}" style="color:var(--primary)">{{ a.obyekt|truncatechars:40 }}</a>{% else %}{{ a.obyekt }}{% endif %}{% else %}{{ a.obyekt|truncatechars:40 }}{% endif %}</td>
+          <td class="fs-125" style="max-width:380px">{% for k, eski, yangi, juft in a.farq %}<div class="diff"><b>{{ k }}</b>: {% if juft %}<del>{{ eski|default:"∅" }}</del> → <ins>{{ yangi|default:"∅" }}</ins>{% else %}{{ yangi }}{% endif %}</div>{% empty %}<span class="muted">—</span>{% endfor %}</td>
+          <td class="muted">{{ a.ip|default:"" }}</td></tr>
+      {% empty %}<tr><td colspan="7" class="empty">Yozuv topilmadi</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/_pager.html" with birlik="yozuv" %}
+</div>
+{% endblock %}

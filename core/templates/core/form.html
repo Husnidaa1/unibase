@@ -1,0 +1,46 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}{{ sarlavha }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="ph-icon">{% icon ikonka 36 '' 2 %}</span>
+  <div><h1 style="font-size:30px">{{ sarlavha }}</h1><p>{% if izoh %}{{ izoh }}{% else %}Majburiy maydonlarni to'ldiring va «Saqlash» tugmasini bosing{% endif %}</p></div>
+</div>
+<form class="card" method="post" {% if multipart %}enctype="multipart/form-data"{% endif %} style="padding:24px 26px;max-width:980px" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert error">{% icon 'alert' 18 %} {{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <div class="form-grid">
+    {% for f in form %}
+      <div class="field {% if f.field.widget.input_type == 'checkbox' %}{% elif f.name == 'izoh' or f.name == 'talabalar' or f.name == 'manzil' %}full{% endif %}">
+        {% if f.field.widget.input_type == 'checkbox' %}
+          <label class="fw-5" style="margin-top:28px">{{ f }} {{ f.label }}</label>
+        {% else %}
+          <label for="{{ f.id_for_label }}">{{ f.label }}{% if f.field.required %} <span style="color:#d33">*</span>{% endif %}</label>
+          {{ f }}
+        {% endif %}
+        {% if f.help_text %}<div class="help">{{ f.help_text }}</div>{% endif %}
+        {% for e in f.errors %}<div class="err">{{ e }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% url orqaga %}">Bekor qilish</a>
+    <button class="btn btn-primary">{% icon 'check' 18 %} Saqlash</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Talabalar ro'yxati katta bo'lgani uchun tez qidiruv maydoni
+  (function () {
+    var sel = document.getElementById("id_talabalar");
+    if (!sel) return;
+    var inp = document.createElement("input");
+    inp.className = "input"; inp.placeholder = "Talabani F.I.Sh. yoki ID bo'yicha filtrlash..."; inp.style.marginBottom = "8px";
+    sel.parentNode.insertBefore(inp, sel);
+    inp.addEventListener("input", function () {
+      var q = inp.value.toLowerCase();
+      Array.prototype.forEach.call(sel.options, function (o) { o.hidden = q && o.text.toLowerCase().indexOf(q) < 0 && !o.selected; });
+    });
+  })();
+</script>
+{% endblock %}

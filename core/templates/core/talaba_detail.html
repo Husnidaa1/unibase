@@ -1,0 +1,212 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}{{ t.fish }}{% endblock %}
+{% block search_ph %}Talaba, ID, guruh yoki JShShIR bo'yicha qidirish...{% endblock %}
+{% block content %}
+<div class="pf2-top">
+  <div class="crumbs" style="margin:0">{% icon 'home' 16 %} {% icon 'chevron-right' 14 %} <a href="{% url 'talabalar' %}">Talabalar</a> {% icon 'chevron-right' 14 %} <b>Talaba profili</b></div>
+  <div class="pf2-btns no-print">
+    <a class="btn btn-outline" href="{% url 'talaba_edit' t.pk %}">{% icon 'pencil' 17 %} <span>Tahrirlash</span></a>
+    <button class="btn btn-ghost" onclick="window.print()">{% icon 'printer' 17 %} <span>Chop etish</span></button>
+    <a class="btn btn-ghost" href="{% url 'talabalar' %}">{% icon 'arrow-left' 17 '' 2 %} <span>Orqaga</span></a>
+  </div>
+</div>
+
+<div class="card pf2-head">
+  <form class="pf2-photo" method="post" action="{% url 'talaba_rasm' t.pk %}" enctype="multipart/form-data">{% csrf_token %}
+    {% if t.rasm %}<img src="{{ t.rasm.url }}" alt="">{% else %}<span class="pf2-ini">{{ t.initsial }}</span>{% endif %}
+    <label class="cam no-print" title="Rasmni yangilash">{% icon 'camera' 18 %}<input type="file" name="rasm" accept="image/*" onchange="this.form.submit()"></label>
+  </form>
+  <div class="pf2-info">
+    <div class="pf2-name"><h1>{{ t.fish }}</h1><span class="c-pri">{% icon 'verified' 24 %}</span>
+      <span class="badge {{ t.holati|badge_rang }} fs-14">● {% if t.holati == 'faol' %}Faol talaba{% else %}{{ t.get_holati_display }}{% endif %}</span></div>
+    <div class="pf2-ids"><span>Talaba ID: <b class="chip">{{ t.talaba_id }}</b></span><span>JShShIR: <b class="chip">{{ t.jshshir }}</b>
+      <button class="copy no-print" type="button" data-copy="{{ t.jshshir }}" title="Nusxalash">{% icon 'clipboard' 15 %}</button></span></div>
+    <div class="pf2-facts">
+      <div>{% icon 'cap' 18 %}<span><small>Fakultet</small>{{ t.guruh.yonalish.kafedra.fakultet.nomi }}</span></div>
+      <div>{% icon 'layers' 18 %}<span><small>Yo'nalish</small>{{ t.guruh.yonalish.nomi }}</span></div>
+      <div>{% icon 'users' 18 %}<span><small>Guruh</small>{{ t.guruh.nomi }}</span></div>
+      <div>{% icon 'calendar' 18 %}<span><small>Kurs</small>{{ t.guruh.kurs }}-kurs</span></div>
+      <div>{% icon 'coins' 18 %}<span><small>Moliyalashtirish</small><b class="fin {{ t.tolov_turi }}">{{ t.get_tolov_turi_display }}</b></span></div>
+      <div>{% icon 'calendar-grid' 18 %}<span><small>Qabul qilingan</small>{{ t.royxatga_olingan|date:"d.m.Y" }}</span></div>
+    </div>
+  </div>
+  <div class="pf2-qr">
+    <img src="{% url 'talaba_qr' t.pk %}" alt="QR" width="104" height="104">
+    <div><b>Raqamli talaba ID</b><span>{{ t.talaba_id }}</span>
+      <a class="btn no-print" href="{% url 'talaba_qr' t.pk %}?yukla=1">{% icon 'download' 16 %} QR kodni yuklab olish</a>
+      <a class="qr-link no-print" href="{% url 'talaba_tekshir' token %}" target="_blank">Tekshirish sahifasi ↗</a></div>
+  </div>
+</div>
+
+<div class="tabs pf2-tabs no-print">
+  <a href="?tab=umumiy" class="{% if tab == 'umumiy' %}on{% endif %}">{% icon 'user-round' 17 %} Umumiy ma'lumot</a>
+  <a href="?tab=baholar" class="{% if tab == 'baholar' %}on{% endif %}">{% icon 'bars' 17 '' 2.4 %} Baholar</a>
+  <a href="?tab=davomat" class="{% if tab == 'davomat' %}on{% endif %}">{% icon 'calendar' 17 %} Davomat</a>
+  <a href="?tab=tarix" class="{% if tab == 'tarix' %}on{% endif %}">{% icon 'book' 17 %} Akademik tarix</a>
+  <a href="?tab=hujjatlar" class="{% if tab == 'hujjatlar' %}on{% endif %}">{% icon 'file' 17 %} Hujjatlar</a>
+  <a href="?tab=ozgarishlar" class="{% if tab == 'ozgarishlar' %}on{% endif %}">{% icon 'history' 17 %} O'zgarishlar tarixi</a>
+  <a href="?tab=qarindoshlar" class="{% if tab == 'qarindoshlar' %}on{% endif %}">{% icon 'users' 17 %} Qarindoshlari</a>
+  <a href="?tab=izohlar" class="{% if tab == 'izohlar' %}on{% endif %}">{% icon 'message' 17 %} Izohlar{% if izohlar %} ({{ izohlar|length }}){% endif %}</a>
+</div>
+
+{% if muammolar %}<div class="alert no-print" style="background:#fff4e0;color:#8a4b00">{% icon 'alert' 18 %} Smart Data Control: {% for m in muammolar %}{{ m.tavsif }}{% if not forloop.last %}; {% endif %}{% endfor %}. <a class="fw-6" href="{% url 'talaba_edit' t.pk %}" style="text-decoration:underline">Tuzatish</a></div>{% endif %}
+
+{% if tab == 'umumiy' %}
+<div class="pf2-grid">
+  <div class="pf2-col">
+    <div class="card"><div class="card-h">{% icon 'alert' 22 '' 1.8 %}<h3>Asosiy ma'lumotlar</h3></div>
+      <div class="card-b pf2-list">
+        <div>{% icon 'calendar' 17 %}<span>Tug'ilgan sana:</span><b>{{ t.tugilgan_sana|date:"d.m.Y" }} ({{ yosh }})</b></div>
+        <div>{% icon 'user-round' 17 %}<span>Jinsi:</span><b>{{ t.get_jins_display }}</b></div>
+        <div>{% icon 'phone' 17 %}<span>Telefon:</span><b>{{ t.telefon|default:"—" }}</b></div>
+        <div>{% icon 'mail' 17 %}<span>Email:</span><b>{{ t.email|default:"—" }}</b></div>
+        <div>{% icon 'landmark' 17 %}<span>Manzil:</span><b>{{ t.tuman.viloyat }}, {{ t.tuman.nomi }}</b></div>
+        <div>{% icon 'id-card' 17 %}<span>Pasport:</span><b>{{ t.pasport }}</b></div>
+      </div></div>
+    <div class="card"><div class="card-h">{% icon 'file' 22 %}<h3>Hujjatlar</h3><span class="right badge blue sm">{{ hujjatlar|length|add:1 }}</span></div>
+      <div class="card-b stack-10">
+        <a class="doc-row" href="{% url 'malumotnoma' t.pk %}"><span class="ft pdf">PDF</span><span><b>Ma'lumotnoma.pdf</b><small>avtomatik yaratiladi</small></span>{% icon 'download' 18 %}</a>
+        {% for h in hujjatlar|slice:":3" %}<a class="doc-row" href="{% url 'hujjat_fayl' h.pk %}"><span class="ft {% if h.fayl.name|lower|slice:'-3:' == 'pdf' %}pdf{% else %}img{% endif %}">{{ h.fayl.name|slice:'-3:'|upper }}</span><span><b>{{ h.nomi|truncatechars:26 }}</b><small>{{ h.fayl.size|filesizeformat }}</small></span>{% icon 'download' 18 %}</a>{% endfor %}
+        <a class="link-chip no-print" href="?tab=hujjatlar" style="justify-self:start">{% icon 'upload' 14 %} Hujjat yuklash</a>
+      </div></div>
+  </div>
+
+  <div class="pf2-col">
+    <div class="card"><div class="card-h">{% icon 'calendar-grid' 22 %}<h3>Ta'lim jarayoni: kirishdan bitirishgacha</h3></div>
+      <div class="card-b"><div class="road">{% for q in yol %}<div class="rd {{ q.holat }}"><span class="dot">{% if q.holat == 'done' %}{% icon 'check' 18 '' 3 %}{% elif q.holat == 'on' %}{% icon 'cap' 20 %}{% else %}{% icon q.ikonka 18 %}{% endif %}</span><b>{{ q.nom }}</b><small>{{ q.sana }}</small></div>{% endfor %}</div></div></div>
+    <div class="pf2-two">
+      <div class="card"><div class="card-h">{% icon 'sparkles' 22 %}<h3>Akademik natija</h3></div>
+        <div class="card-b" style="display:flex;gap:16px;align-items:center">
+          <div class="ring" style="width:130px;height:130px;flex:none"><canvas id="chOz"></canvas><div class="val"><div><b style="font-size:26px;color:var(--text)">{{ ak.ozlashtirish|default:"—" }}%</b><br><small>O'rtacha ball</small></div></div></div>
+          <div class="kv">
+            <div>{% icon 'trend' 16 %} GPA (umumiy): <b class="gpa">{% if ak.gpa is not None %}{{ ak.gpa|floatformat:2 }} / 4.00{% else %}—{% endif %}</b></div>
+            <div>{% icon 'layers' 16 %} O'zlashtirish: <b>{{ ak.ozlashtirish|default:"—" }}%</b></div>
+            <div>{% icon 'book' 16 %} Topshirilgan fanlar: <b>{{ ak.topshirilgan }} / {{ ak.jami }}</b></div>
+            <div>{% icon 'clock' 16 %} Qarzlari: <b {% if ak.qarz %}style="color:#d0342c"{% endif %}>{{ ak.qarz }} ta</b></div>
+          </div></div></div>
+      <div class="card"><div class="card-h">{% icon 'bars' 22 '' 2.4 %}<h3>Semestrlar bo'yicha GPA</h3></div>
+        <div class="card-b">{% if gpa_ch %}<div class="chart-box" style="height:150px"><canvas id="chGpa"></canvas></div>{% else %}<p class="muted">1-kurs talabasi — yakunlangan semestr hali yo'q.</p>{% endif %}</div></div>
+    </div>
+    <div class="card"><div class="card-h">{% icon 'book' 22 %}<h3>{% if oxirgi_sem %}Oxirgi yakunlangan semestr fanlari ({{ oxirgi_sem.0 }}-semestr){% else %}Joriy semestr fanlari{% endif %}</h3>
+      <div class="right"><a class="link-chip no-print" href="?tab=baholar">Barcha fanlar {% icon 'arrow-right' 14 %}</a></div></div>
+      <div class="table-wrap tw tw-b"><table class="t fs-14"><thead><tr><th>№</th><th>Fan nomi</th><th class="c">Kredit</th><th class="c">Baho</th><th>Holat</th></tr></thead><tbody>
+      {% if oxirgi_sem %}{% for b in oxirgi_sem.1 %}<tr><td>{{ forloop.counter }}</td><td>{{ b.fan.nomi }}</td><td class="c">{{ b.fan.kredit }}</td><td class="c"><span class="grade g{{ b.harf|slice:':1' }}">{{ b.harf }} ({{ b.ball }})</span></td>
+        <td>{% if b.topshirildi %}<span class="c-ok">{% icon 'check' 15 '' 3 %} Topshirildi</span>{% else %}<span style="color:#d0342c">{% icon 'x' 15 '' 3 %} Qarzdor</span>{% endif %}</td></tr>{% endfor %}
+      {% else %}{% for f in dv.fanlar %}<tr><td>{{ forloop.counter }}</td><td>{{ f.fan.nomi }}</td><td class="c">{{ f.fan.kredit }}</td><td class="c muted">—</td><td><span class="c-pri">{% icon 'clock' 15 %} Davom etmoqda</span></td></tr>{% endfor %}{% endif %}
+      </tbody></table></div></div>
+  </div>
+
+  <div class="pf2-col">
+    <div class="card"><div class="card-h">{% icon 'cap' 22 %}<h3>O'qish holati</h3></div>
+      <div class="card-b pf2-list">
+        <div>{% icon 'user-round' 17 %}<span>Joriy status:</span><span class="badge sm {{ t.holati|badge_rang }}">{{ t.get_holati_display }}</span></div>
+        <div>{% icon 'pause' 17 %}<span>Akademik ta'til:</span><b>{% if t.holati == 'tatilda' %}Ha{% elif tatil %}Olgan{% else %}Yo'q{% endif %}</b></div>
+        <div>{% icon 'monitor' 17 %}<span>O'qish shakli:</span><span class="badge sm blue">{{ t.guruh.get_talim_shakli_display }}</span></div>
+        <div>{% icon 'calendar' 17 %}<span>Davomat:</span><b>{{ dv.foiz|floatformat:1 }}%</b></div>
+        <div>{% icon 'calendar-grid' 17 %}<span>Bitirishi kutilayotgan sana:</span><b>{{ bitirish }}</b></div>
+      </div></div>
+    <div class="card"><div class="card-h">{% icon 'history' 22 %}<h3>O'zgarishlar tarixi</h3><div class="right"><a class="link-chip no-print" href="?tab=ozgarishlar">Barchasini ko'rish {% icon 'arrow-right' 14 %}</a></div></div>
+      <div class="card-b"><ul class="feed">{% for l in lenta|slice:":4" %}<li class="{{ l.rang }}"><span class="fi">{% icon l.ikonka 16 %}</span><div><b>{{ l.nom }}</b><small>{{ l.izoh|truncatechars:60 }}</small></div><time>{{ l.vaqt|date:"d.m.Y" }}<br>{{ l.vaqt|date:"H:i" }}</time></li>{% empty %}<li class="muted">Yozuv yo'q</li>{% endfor %}</ul></div></div>
+  </div>
+</div>
+
+{% elif tab == 'baholar' %}
+<div class="stats stats-4">
+  <div class="stat blue"><span class="s-ic">{% icon 'trend' 26 %}</span><div class="s-label">GPA (umumiy)</div><div class="s-value">{% if ak.gpa is not None %}{{ ak.gpa|floatformat:2 }}{% else %}—{% endif %}</div></div>
+  <div class="stat green"><span class="s-ic">{% icon 'check-circle' 26 %}</span><div class="s-label">Topshirilgan fanlar</div><div class="s-value">{{ ak.topshirilgan }} / {{ ak.jami }}</div></div>
+  <div class="stat violet"><span class="s-ic">{% icon 'layers' 26 %}</span><div class="s-label">To'plangan kredit</div><div class="s-value">{{ ak.kredit }}</div></div>
+  <div class="stat red"><span class="s-ic">{% icon 'alert' 26 %}</span><div class="s-label">Akademik qarzlar</div><div class="s-value">{{ ak.qarz }}</div></div>
+</div>
+{% for s, bs, g in ak.semestrlar %}
+<div class="card" style="margin-bottom:14px"><div class="card-h"><h3>{{ s }}-semestr</h3><div class="right"><span class="badge blue">GPA: {{ g|floatformat:2 }}</span></div></div>
+  <div class="table-wrap tw tw-b"><table class="t fs-14"><thead><tr><th>Fan</th><th>Kafedra</th><th class="c">Kredit</th><th class="c">Ball</th><th class="c">Baho</th><th class="c">GPA ball</th><th>Sana</th></tr></thead><tbody>
+  {% for b in bs %}<tr><td><b class="fw-5">{{ b.fan.nomi }}</b></td><td class="muted">{{ b.fan.kafedra.nomi|default:"" }}</td><td class="c">{{ b.fan.kredit }}</td><td class="c">{{ b.ball }}</td><td class="c"><span class="grade g{{ b.harf|slice:':1' }}">{{ b.harf }}</span></td><td class="c">{{ b.gpa|floatformat:1 }}</td><td>{{ b.sana|date:"d.m.Y" }}</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% empty %}<div class="card empty">Yakunlangan semestr baholari hali yo'q.</div>{% endfor %}
+
+{% elif tab == 'davomat' %}
+<div class="grid" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start">
+  <div class="card"><div class="card-h">{% icon 'book' 22 %}<h3>Fanlar bo'yicha davomat</h3><div class="right muted fs-13">Jami {{ dv.jami }} dars · qoldirilgan {{ dv.qoldirgan }} ({{ dv.sababli }} sababli)</div></div>
+    <div class="table-wrap tw tw-b"><table class="t"><thead><tr><th>Fan</th><th>O'qituvchi</th><th class="c">O'tilgan</th><th class="c">Qoldirilgan</th><th style="width:30%">Davomat</th></tr></thead><tbody>
+    {% for f in dv.fanlar %}<tr><td><b class="fw-5">{{ f.fan.nomi }}</b></td><td class="muted">{{ f.oqituvchi.qisqa|default:"—" }}</td><td class="c">{{ f.otildi }}</td><td class="c">{{ f.qoldirdi }}</td>
+      <td><div class="bar"><i style="width:{{ f.foiz|floatformat:0 }}%;background:{% if f.foiz >= 90 %}#16b45f{% elif f.foiz >= 75 %}#f0a500{% else %}#e5483f{% endif %}"></i></div><small>{{ f.foiz|floatformat:1 }}%</small></td></tr>
+    {% empty %}<tr><td colspan="5" class="empty">Dars jadvali kiritilmagan</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="card"><div class="card-h">{% icon 'calendar' 22 %}<h3>Oxirgi qoldirilgan darslar</h3></div>
+    <div class="card-b stack-8">{% for d in dv.songgi %}<div class="sess"><span class="badge sm {% if d.sababli %}blue{% else %}red{% endif %}">{% if d.sababli %}Sababli{% else %}Sababsiz{% endif %}</span><div><b class="fs-14">{{ d.dars.fan.nomi }}</b><br><small class="muted">{{ d.sana|date:"d.m.Y" }} · {{ d.dars.get_hafta_kuni_display }}, {{ d.dars.para }}-para</small></div></div>
+    {% empty %}<p class="muted">Qoldirilgan dars yo'q 👏</p>{% endfor %}</div></div>
+</div>
+
+{% elif tab == 'tarix' %}
+<div class="card" style="margin-bottom:16px"><div class="card-h">{% icon 'calendar-grid' 22 %}<h3>Ta'lim yo'li</h3></div>
+  <div class="card-b"><div class="road">{% for q in yol %}<div class="rd {{ q.holat }}"><span class="dot">{% if q.holat == 'done' %}{% icon 'check' 18 '' 3 %}{% elif q.holat == 'on' %}{% icon 'cap' 20 %}{% else %}{% icon q.ikonka 18 %}{% endif %}</span><b>{{ q.nom }}</b><small>{{ q.sana }}</small></div>{% endfor %}</div></div></div>
+<div class="card"><div class="card-h">{% icon 'history' 22 %}<h3>Kontingent harakati (buyruqlar)</h3></div>
+  <div class="card-b"><ul class="timeline">
+  {% for h in harakatlar %}<li><b>{{ h.buyruq.get_turi_display }}</b> — buyruq №{{ h.buyruq.raqam }}, {{ h.buyruq.sana|date:"d.m.Y" }}
+    <div class="muted">{% if h.eski_guruh and h.yangi_guruh and h.eski_guruh != h.yangi_guruh %}Guruh: {{ h.eski_guruh }} → {{ h.yangi_guruh }}. {% endif %}{% if h.eski_holat and h.yangi_holat and h.eski_holat != h.yangi_holat %}Holat: {{ h.get_eski_holat_display }} → {{ h.get_yangi_holat_display }}. {% endif %}{{ h.buyruq.izoh }}</div></li>
+  {% empty %}<li class="muted">Harakatlar yo'q</li>{% endfor %}</ul></div></div>
+
+{% elif tab == 'hujjatlar' %}
+<div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start">
+  <div class="card"><div class="card-h">{% icon 'file' 22 %}<h3>Talaba hujjatlari</h3></div>
+    <div class="card-b stack-10">
+      <a class="doc-row" href="{% url 'malumotnoma' t.pk %}"><span class="ft pdf">PDF</span><span><b>O'qish joyidan ma'lumotnoma</b><small>avtomatik yaratiladi · raqam va sana bilan</small></span>{% icon 'download' 18 %}</a>
+      {% for h in hujjatlar %}<div class="doc-row"><span class="ft {% if h.fayl.name|lower|slice:'-3:' == 'pdf' %}pdf{% else %}img{% endif %}">{{ h.fayl.name|slice:'-3:'|upper }}</span>
+        <span><b>{{ h.nomi }}</b><small>{{ h.get_turi_display }} · {{ h.fayl.size|filesizeformat }} · {{ h.yuklangan|date:"d.m.Y" }}{% if h.yuklagan %} · {{ h.yuklagan.username }}{% endif %}</small></span>
+        <a class="icon-btn" href="{% url 'hujjat_fayl' h.pk %}">{% icon 'download' 18 %}</a>
+        <button class="icon-btn" style="color:#d0342c" data-confirm="{% url 'hujjat_ochir' h.pk %}" data-text="«{{ h.nomi }}» o'chiriladi.">{% icon 'trash' 17 %}</button></div>
+      {% empty %}<p class="muted">Yuklangan hujjatlar yo'q.</p>{% endfor %}
+    </div></div>
+  <form class="card" method="post" action="{% url 'hujjat_yukla' t.pk %}" enctype="multipart/form-data">{% csrf_token %}
+    <div class="card-h">{% icon 'upload' 22 %}<h3>Hujjat yuklash</h3></div>
+    <div class="card-b stack-12">
+      <div class="field"><label>Hujjat turi</label><select name="turi">{% for k, v in hujjat_turlari %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Nomi (ixtiyoriy)</label><input class="input" name="nomi"></div>
+      <div class="field"><label>Fayl (PDF, JPG, PNG, DOCX · 10 MB gacha)</label><input class="input" type="file" name="fayl" required style="padding-top:8px"></div>
+      <button class="btn btn-primary">{% icon 'upload' 18 %} Yuklash</button>
+    </div></form>
+</div>
+
+{% elif tab == 'ozgarishlar' %}
+<div class="card"><div class="card-h">{% icon 'history' 22 %}<h3>O'zgarishlar tarixi (buyruqlar va tahrirlar)</h3></div>
+  <div class="card-b"><ul class="feed big">{% for l in lenta %}<li class="{{ l.rang }}"><span class="fi">{% icon l.ikonka 16 %}</span><div><b>{{ l.nom }}</b><small>{{ l.izoh }}</small></div><time>{{ l.vaqt|date:"d.m.Y H:i" }}</time></li>{% empty %}<li class="muted">Yozuv yo'q</li>{% endfor %}</ul></div></div>
+
+{% elif tab == 'qarindoshlar' %}
+<div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start">
+  <div class="card"><div class="card-h">{% icon 'users' 22 %}<h3>Qarindoshlari</h3></div>
+    <div class="table-wrap tw tw-b"><table class="t"><thead><tr><th>Qarindoshligi</th><th>F.I.Sh.</th><th>Telefon</th><th>Ish joyi</th><th></th></tr></thead><tbody>
+    {% for q in qarindoshlar %}<tr><td><span class="badge sm blue">{{ q.get_kim_display }}</span></td><td><b class="fw-5">{{ q.fish }}</b></td><td>{{ q.telefon }}</td><td class="muted">{{ q.ish_joyi }}</td>
+      <td><button class="icon-btn" style="color:#d0342c" data-confirm="{% url 'qarindosh_ochir' q.pk %}" data-text="{{ q.fish }} o'chiriladi.">{% icon 'trash' 17 %}</button></td></tr>
+    {% empty %}<tr><td colspan="5" class="empty">Ma'lumot kiritilmagan</td></tr>{% endfor %}</tbody></table></div></div>
+  <form class="card" method="post" action="{% url 'qarindosh_qosh' t.pk %}">{% csrf_token %}
+    <div class="card-h">{% icon 'user-plus' 22 %}<h3>Qarindosh qo'shish</h3></div>
+    <div class="card-b stack-12">
+      <div class="field"><label>Qarindoshligi</label><select name="kim">{% for k, v in qarindosh_turlari %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div class="field"><label>F.I.Sh. *</label><input class="input" name="fish" required></div>
+      <div class="field"><label>Telefon</label><input class="input" name="telefon" placeholder="+998 90 123 45 67"></div>
+      <div class="field"><label>Ish joyi</label><input class="input" name="ish_joyi"></div>
+      <button class="btn btn-primary">{% icon 'plus' 18 %} Qo'shish</button>
+    </div></form>
+</div>
+
+{% else %}
+<div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start">
+  <div class="card"><div class="card-h">{% icon 'message' 22 %}<h3>Izohlar</h3></div>
+    <div class="card-b stack-10">{% for i in izohlar %}<div class="note"><div><b>{{ i.muallif.get_full_name|default:i.muallif.username|default:"—" }}</b><time>{{ i.vaqt|date:"d.m.Y H:i" }}</time></div><p>{{ i.matn|linebreaksbr }}</p></div>
+    {% empty %}<p class="muted">Izohlar yo'q.</p>{% endfor %}</div></div>
+  <form class="card" method="post" action="{% url 'izoh_qosh' t.pk %}">{% csrf_token %}
+    <div class="card-h">{% icon 'pencil' 22 %}<h3>Izoh yozish</h3></div>
+    <div class="card-b stack-12"><div class="field"><textarea name="matn" required placeholder="Masalan: kurator bilan suhbat o'tkazildi..."></textarea></div>
+      <button class="btn btn-primary">{% icon 'check' 18 %} Saqlash</button></div></form>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+  {% if tab == 'umumiy' %}
+  UB.donut("chOz", ["Ball", ""], [{{ ak.ozlashtirish|default:0 }}, {{ 100|add:0 }} - {{ ak.ozlashtirish|default:0 }}], ["#16b45f", "#e7ecf3"], {cutout: "80%", labels: false});
+  {% if gpa_ch %}var G = [{% for x in gpa_ch %}{s: "{{ x.s }}", g: {{ x.g|stringformat:'s' }}}{% if not forloop.last %},{% endif %}{% endfor %}];
+  UB.bar("chGpa", G.map(function (x) { return x.s; }), G.map(function (x) { return x.g; }), G.map(function () { return "#2f80ff"; }), {max: 4, step: 1, xSize: 11.5, dec: 2});
+  {% endif %}{% endif %}
+  document.querySelectorAll("[data-copy]").forEach(function (b) { b.addEventListener("click", function () { navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy); b.style.color = "#16a34a"; }); });
+</script>
+{% endblock %}

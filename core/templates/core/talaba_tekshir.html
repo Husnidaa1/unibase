@@ -1,0 +1,16 @@
+{% load static ui %}<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talabalikni tekshirish — UniBase</title><link rel="stylesheet" href="{% static 'css/app.css' %}"></head>
+<body style="display:grid;place-items:center;min-height:100vh;padding:16px">
+<div class="card w-100" style="max-width:460px;padding:28px;text-align:center">
+  <div style="color:{% if t.holati == 'faol' or t.holati == 'tatilda' %}#16a34a{% else %}#d0342c{% endif %}">{% if t.holati == 'faol' or t.holati == 'tatilda' %}{% icon 'check-circle' 64 %}{% else %}{% icon 'x-circle' 64 %}{% endif %}</div>
+  <h2 style="margin:10px 0 4px">{{ t.familiya }} {{ t.ism }} {{ t.otasining_ismi|slice:':1' }}.</h2>
+  <p class="muted" style="margin:0 0 16px">Talaba ID: <b>{{ t.talaba_id }}</b></p>
+  <dl class="dl" style="grid-template-columns:130px 1fr;text-align:left">
+    <dt>Holati</dt><dd><span class="badge sm {{ t.holati|badge_rang }}">{{ t.get_holati_display }}</span></dd>
+    <dt>Fakultet</dt><dd>{{ t.guruh.yonalish.kafedra.fakultet }}</dd>
+    <dt>Yo'nalish</dt><dd>{{ t.guruh.yonalish.nomi }}</dd>
+    <dt>Kurs / guruh</dt><dd>{{ t.guruh.kurs }}-kurs, {{ t.guruh.nomi }}</dd>
+  </dl>
+  <p class="muted fs-125" style="margin:18px 0 0">Ma'lumot {{ vaqt|date:"d.m.Y H:i" }} holatiga UniBase tizimidan olindi. Shaxsiy ma'lumotlar ko'rsatilmaydi.</p>
+</div></body></html>

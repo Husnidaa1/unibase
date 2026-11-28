@@ -1,0 +1,192 @@
+{% extends "core/base.html" %}{% load ui static %}
+{% block title %}UniBase AI{% endblock %}
+{% block search_ph %}Talaba, guruh, yo'nalish, hujjat qidirish...{% endblock %}
+{% block content %}
+<div class="grid ai2">
+  <section class="ai2-main">
+    <div class="ai2-head">
+      <span class="ai2-logo"><svg width="48" height="40" viewBox="0 0 34 30"><ellipse cx="17" cy="16" rx="15" ry="13" fill="#fff"/><rect x="7" y="10" width="20" height="12" rx="6" fill="#16285a"/><circle cx="12.5" cy="16" r="2.2" fill="#5fd4ff"/><circle cx="21.5" cy="16" r="2.2" fill="#5fd4ff"/><path d="M17 3V1" stroke="#fff" stroke-width="2"/></svg></span>
+      <div><h1>UniBase AI <span class="ai-pill">AI</span></h1><p>Universitet ma'lumotlari bo'yicha aqlli yordamchi</p></div>
+      <div class="db-status"><span class="led"></span><div><b>Ma'lumotlar bazasi ulangan</b><small>Oxirgi yangilanish: {{ yangilanish|date:"d.m.Y H:i" }}</small></div></div>
+    </div>
+    <div class="ai2-chips">
+      {% for ik, nom, savol in chiplar %}<button type="button" class="{% if forloop.first %}on{% endif %}" data-ask="{{ savol }}">{% icon ik 18 %} {{ nom }}</button>{% endfor %}
+      <span class="dropdown"><button type="button" data-toggle aria-label="Yana">{% icon 'dots' 18 %}</button>
+        <div class="menu" style="min-width:360px">{% for q in qoshimcha %}<a href="#" data-ask="{{ q }}">{% icon 'message' 16 %} {{ q }}</a>{% endfor %}</div></span>
+    </div>
+
+    <div class="ai2-chat" id="chatBody"></div>
+
+    <form class="ai2-input" id="chatForm">
+      <input id="chatIn" placeholder="Universitet ma'lumotlari bo'yicha savolingizni yozing..." autocomplete="off" maxlength="500">
+      <button type="button" class="mic" id="mic" title="Ovoz bilan yozish" hidden>{% icon 'mic' 22 %}</button>
+      <button class="go" aria-label="Yuborish">{% icon 'send' 22 %}</button>
+    </form>
+  </section>
+
+  <aside class="ai2-side">
+    <div class="ai2-hero">
+      {% include "core/_robot.html" with rid="hero" o=150 %}
+      <div><h2>UniBase AI</h2><p>Ma'lumotlar bazasi asosida tezkor tahlil va javoblar</p></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">{% icon 'briefcase' 24 %}<h3>Asosiy imkoniyatlar</h3></div>
+      <div class="card-b ai2-caps">
+        <button type="button" data-ask="Fakultetlar bo'yicha statistika"><span class="c-pri">{% icon 'bars' 28 '' 2.6 %}</span>Statistik javoblar</button>
+        <a href="{% url 'hisobotlar' %}"><span class="c-pri">{% icon 'file' 28 '' 1.8 %}</span>Hisobot tayyorlash</a>
+        <button type="button" data-ask="O'tgan yillar bilan taqqoslash"><span class="c-pri">{% icon 'database' 28 '' 1.8 %}</span>Ma'lumotlarni tahlil qilish</button>
+        <button type="button" data-ask="Tavsiyalar bering"><span style="color:#7c4ddb">{% icon 'sparkles' 28 '' 1.8 %}</span>Aqlli tavsiyalar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="c-ok">{% icon 'shield-check' 26 %}</span><h3>Foydalanuvchi ruxsatlari</h3><span class="right muted" title="Javoblar sizning rolingizga berilgan ruxsatlar doirasida ko'rsatiladi">{% icon 'alert' 18 '' 1.6 %}</span></div>
+      <div class="card-b">
+        <div class="perm-note">Sizda quyidagi ma'lumotlarga kirish huquqi mavjud ({{ foydalanuvchi_roli }}):</div>
+        <div class="perm-grid">{% for nom, bor in ruxsatlar %}<span class="{% if bor %}yes{% else %}no{% endif %}">{% if bor %}{% icon 'check' 18 '' 2.6 %}{% else %}{% icon 'x' 18 '' 2.6 %}{% endif %} {{ nom }}</span>{% endfor %}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="c-pri">{% icon 'zap' 24 %}</span><h3>Namunaviy savollar</h3></div>
+      <div class="card-b stack-8">
+        {% for q in namuna %}<button type="button" class="q-row" data-ask="{{ q }}"><span>{{ q }}</span>{% icon 'chevron-right' 18 %}</button>{% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">{% icon 'clock' 22 %}<h3>So'rovlar tarixi</h3>
+        <form class="right" method="post" action="{% url 'ai_tozalash' %}">{% csrf_token %}<button class="link-chip" style="border:0;cursor:pointer" title="Saqlanmagan so'rovlarni o'chirish">Tozalash</button></form></div>
+      <div class="card-b stack-8" id="tarixList">
+        {% for s in songgi %}<button type="button" class="q-row hist" data-ask="{{ s.savol }}"><span>{% icon 'message' 16 %} {{ s.savol|truncatechars:42 }}</span><small>{% if s.saqlangan %}🔖 {% endif %}{{ s.vaqt|date:"H:i" }}</small></button>
+        {% empty %}<p class="muted" style="margin:0">Hali so'rov berilmagan.</p>{% endfor %}
+      </div>
+    </div>
+  </aside>
+</div>
+{{ xabarlar|json_script:"aiXabarlar" }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var body = document.getElementById("chatBody"), form = document.getElementById("chatForm"), inp = document.getElementById("chatIn");
+  var csrf = "{{ csrf_token }}", TAL = "{% url 'talabalar' %}", EXC = "{% url 'talabalar_excel' %}";
+  var fmt = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "); };
+  var pct = function (v) { return String((+v).toFixed(1)).replace(".", ",") + "%"; };
+  var esc = function (s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; };
+  var I = {
+    user: '{% filter escapejs %}{% icon "user-round" 24 "" 2 %}{% endfilter %}', bars: '{% filter escapejs %}{% icon "bars" 18 "" 2.6 %}{% endfilter %}',
+    cap: '{% filter escapejs %}{% icon "cap" 28 "" 1.8 %}{% endfilter %}', award: '{% filter escapejs %}{% icon "award" 28 "" 1.8 %}{% endfilter %}',
+    coins: '{% filter escapejs %}{% icon "coins" 28 "" 1.8 %}{% endfilter %}', info: '{% filter escapejs %}{% icon "alert" 22 "" 1.8 %}{% endfilter %}',
+    shield: '{% filter escapejs %}{% icon "shield-check" 18 "" 2 %}{% endfilter %}', file: '{% filter escapejs %}{% icon "file" 17 %}{% endfilter %}',
+    xls: '<svg width="18" height="18" viewBox="0 0 32 36"><rect x="9" y="2" width="21" height="32" rx="2" fill="#fff" stroke="#1d8f4e" stroke-width="2"/><rect x="1" y="9" width="18" height="18" rx="2" fill="#1d8f4e"/><path d="m6 13 8 10M14 13l-8 10" stroke="#fff" stroke-width="2.4"/></svg>',
+    share: '{% filter escapejs %}{% icon "share" 17 %}{% endfilter %}', save: '{% filter escapejs %}{% icon "bookmark" 17 %}{% endfilter %}',
+    up: '{% filter escapejs %}{% icon "thumb-up" 20 "" 1.8 %}{% endfilter %}', down: '{% filter escapejs %}{% icon "thumb-down" 20 "" 1.8 %}{% endfilter %}',
+    check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2b74e4" stroke-width="2.4"><path d="M2 12l5 5L18 6M9 15l2 2L22 6"/></svg>'
+  };
+  var BOT = '<span class="ai2-bot"><svg width="34" height="30" viewBox="0 0 34 30"><ellipse cx="17" cy="16" rx="15" ry="13" fill="#fff"/><rect x="7" y="10" width="20" height="12" rx="6" fill="#16285a"/><circle cx="12.5" cy="16" r="2.2" fill="#5fd4ff"/><circle cx="21.5" cy="16" r="2.2" fill="#5fd4ff"/></svg></span>';
+  var n = 0;
+
+  function addUser(t, soat) {
+    body.insertAdjacentHTML("beforeend", '<div class="m-user"><div class="u-bubble">' + esc(t) + '<time>' + soat + ' ' + I.check + '</time></div><span class="u-av">' + I.user + '</span></div>');
+  }
+  function chart(id, j) {
+    var c = j.chart, el = document.getElementById(id);
+    if (!c || !el) return;
+    var blue = function (d) { return d.map(function () { var g = el.getContext("2d").createLinearGradient(0, 0, 0, 220); g.addColorStop(0, "#2f80ff"); g.addColorStop(1, "#1d4fd6"); return g; }); };
+    if (c.type === "doughnut") UB.donut(id, c.labels, c.data, ["#1d66e0", "#8cc4f5"], {cutout: "55%", dark: [1]});
+    else if (c.type === "line") UB.line(id, c.labels, c.data, {xSize: 10.5});
+    else if (c.type === "bar2") new Chart(el, {type: "bar", data: {labels: c.labels, datasets: [
+      {label: "Grant", data: c.g, backgroundColor: "#1d4ed8", borderRadius: 4}, {label: "Kontrakt", data: c.k, backgroundColor: "#5fd4f0", borderRadius: 4}]},
+      options: {plugins: {legend: {display: true, position: "bottom"}}, scales: {x: {grid: {display: false}}, y: {grid: {color: "#e6ebf3"}, border: {display: false}}}}});
+    else UB.bar(id, c.labels, c.data, blue(c.data), {xSize: 11, barPct: .7});
+  }
+  function addBot(m) {
+    var j = m.javob, id = "c" + (++n), k = j.k;
+    var html = '<div class="m-bot">' + BOT + '<div class="b-card"><div class="b-text"><div class="b-head">' + I.bars + ' ' + esc(j.sarlavha || "") + '</div>' + j.matn +
+      (j.havola ? '<div style="margin-top:8px"><a class="link-chip" href="' + j.havola + '">Talaba profili →</a></div>' : "") + '</div>';
+    if (k && j.sarlavha !== "Yordam" && !j.havola) {
+      var title = j.chart && j.chart.type === "line" ? "Yillar bo'yicha dinamika" : j.chart && j.chart.type === "doughnut" ? "Taqsimot" :
+                  j.chart && j.chart.type === "bar" && j.chart.labels[0] === "1-kurs" ? "Kurslar kesimida" : "Diagramma";
+      html += '<div class="b-grid"><div class="b-stats">' +
+        '<div class="bs blue"><span>' + I.cap + '</span><div><small>Jami talabalar</small><b>' + fmt(k.jami) + ' ta</b></div></div>' +
+        '<div class="bs green"><span>' + I.award + '</span><div><small>Grant asosida</small><b>' + fmt(k.grant) + ' ta</b></div><em>' + pct(k.grant_f) + '</em></div>' +
+        '<div class="bs violet"><span>' + I.coins + '</span><div><small>Kontrakt asosida</small><b>' + fmt(k.kontrakt) + ' ta</b></div><em>' + pct(100 - k.grant_f) + '</em></div></div>' +
+        (j.chart ? '<div class="b-chart"><div class="b-ct">' + I.bars + ' ' + title + '</div><div style="height:190px;position:relative"><canvas id="' + id + '"></canvas></div></div>' : "") + '</div>' +
+        '<div class="b-src">' + I.info + '<div><b>Ma\'lumotlar ruxsatingiz doirasida ko\'rsatildi.</b><br><span>Manba: Talabalar kontingenti bazasi &nbsp;|&nbsp; ' + esc(k.nomi) +
+        ' &nbsp;|&nbsp; Yangilanish: ' + esc(j.yangilanish || "") + (j.vaqt_ms !== undefined ? ' &nbsp;|&nbsp; ' + j.vaqt_ms + ' ms' : "") + '</span></div><span class="b-perm">' + I.shield + ' Ruxsat: {% if toliq %}To\'liq ko\'rish{% else %}Cheklangan{% endif %}</span></div>';
+    }
+    if (j.sql) html += '<details class="b-sql"><summary>Bajarilgan SQL so\'rov</summary><pre>' + esc(j.sql) + '</pre></details>';
+    var link = j.link || "";
+    html += '<div class="b-acts">' +
+      '<a class="btn btn-primary" href="' + (j.havola || (TAL + link)) + '">' + I.bars + ' Batafsil tahlil</a>' +
+      (m.id ? '<a class="btn btn-ghost" href="/ai/' + m.id + '/hisobot/">' + I.file + ' Hisobot (PDF)</a>' : "") +
+      '<a class="btn btn-ghost" href="' + EXC + link + '">' + I.xls + ' Excel (XLSX)</a>' +
+      (m.id ? '<button type="button" class="btn btn-ghost" data-share="' + m.id + '">' + I.share + ' Ulashish</button>' +
+              '<button type="button" class="btn btn-ghost ' + (m.saqlangan ? "on" : "") + '" data-act="saqla" data-id="' + m.id + '">' + I.save + ' <span>' + (m.saqlangan ? "Saqlangan" : "Saqlash") + '</span></button>' +
+              '<span class="thumbs"><button type="button" class="' + (m.baho === 1 ? "on" : "") + '" data-act="1" data-id="' + m.id + '" title="Foydali">' + I.up + '</button>' +
+              '<button type="button" class="' + (m.baho === -1 ? "on" : "") + '" data-act="-1" data-id="' + m.id + '" title="Foydasiz">' + I.down + '</button></span>' : "") +
+      '</div></div></div>';
+    body.insertAdjacentHTML("beforeend", html);
+    chart(id, j);
+  }
+
+  var xabarlar = JSON.parse(document.getElementById("aiXabarlar").textContent);
+  if (!xabarlar.length) {
+    addBot({javob: {sarlavha: "Assalomu alaykum!", matn: "Men UniBase AI — universitet ma'lumotlar bazasi bo'yicha yordamchingizman. Talabalar, fakultetlar, guruhlar, davomat va kontingent haqida o'zbek tilida savol bering.<br>Masalan: <i>«Axborot texnologiyalari fakultetida nechta grant asosida o'qiydigan talaba bor?»</i>"}});
+  }
+  xabarlar.forEach(function (m) { addUser(m.savol, m.soat); addBot(m); });
+  body.scrollTop = body.scrollHeight;
+
+  function ask(q) {
+    q = (q || "").trim(); if (!q) return;
+    addUser(q, new Date().toTimeString().slice(0, 5));
+    var rb = document.querySelector(".ai2-hero .robot3d"); if (rb) rb.classList.add("thinking");
+    var tugadi = function () { if (rb) rb.classList.remove("thinking"); };
+    body.insertAdjacentHTML("beforeend", '<div class="m-bot" id="typing">' + BOT + '<div class="b-card"><span class="typing"><span></span><span></span><span></span></span></div></div>');
+    body.scrollTop = body.scrollHeight;
+    fetch("{% url 'ai_sorov' %}", {method: "POST", headers: {"Content-Type": "application/json", "X-CSRFToken": csrf}, body: JSON.stringify({savol: q})})
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        document.getElementById("typing").remove(); tugadi();
+        if (d.xato) { addBot({javob: {sarlavha: "Xato", matn: esc(d.xato)}}); return; }
+        addBot({id: d.id, javob: d.javob, soat: d.soat});
+        var t = document.getElementById("tarixList");
+        t.insertAdjacentHTML("afterbegin", '<button type="button" class="q-row hist" data-ask="' + esc(q) + '"><span>' + esc(q.length > 42 ? q.slice(0, 41) + "…" : q) + '</span><small>' + d.soat + '</small></button>');
+        body.scrollTop = body.scrollHeight;
+      })
+      .catch(function () { document.getElementById("typing").remove(); tugadi(); addBot({javob: {sarlavha: "Xato", matn: "Server bilan aloqa yo'q."}}); });
+  }
+  form.addEventListener("submit", function (e) { e.preventDefault(); ask(inp.value); inp.value = ""; });
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest("[data-ask]");
+    if (a) { e.preventDefault(); ask(a.dataset.ask); document.querySelectorAll(".ai2-chips button").forEach(function (b) { b.classList.toggle("on", b === a); }); return; }
+    var s = e.target.closest("[data-share]");
+    if (s) {
+      var url = location.origin + "{% url 'ai' %}?s=" + s.dataset.share;
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { s.lastChild.textContent = " Havola nusxalandi"; }, function () { prompt("Havolani nusxalang:", url); });
+      return;
+    }
+    var b = e.target.closest("[data-act]");
+    if (b) {
+      var fd = new FormData(); fd.append("amal", b.dataset.act);
+      fetch("/ai/" + b.dataset.id + "/baho/", {method: "POST", headers: {"X-CSRFToken": csrf}, body: fd}).then(function (r) { return r.json(); }).then(function (d) {
+        var box = b.closest(".b-acts");
+        box.querySelector('[data-act="1"]').classList.toggle("on", d.baho === 1);
+        box.querySelector('[data-act="-1"]').classList.toggle("on", d.baho === -1);
+        var sv = box.querySelector('[data-act="saqla"]'); sv.classList.toggle("on", d.saqlangan); sv.querySelector("span").textContent = d.saqlangan ? "Saqlangan" : "Saqlash";
+      });
+    }
+  });
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = document.getElementById("mic");
+  if (SR) {
+    mic.hidden = false;
+    var rec = new SR(); rec.lang = "uz-UZ";
+    rec.onresult = function (e) { inp.value = e.results[0][0].transcript; };
+    rec.onend = function () { mic.classList.remove("rec"); };
+    mic.addEventListener("click", function () { mic.classList.add("rec"); rec.start(); });
+  }
+})();
+</script>
+{% endblock %}

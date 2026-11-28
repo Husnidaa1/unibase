@@ -1,0 +1,18 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Qidiruv{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="ph-icon">{% icon 'search' 36 %}</span>
+  <div><h1 style="font-size:30px">Qidiruv natijalari</h1><p>{% if q %}«{{ q }}» bo'yicha{% else %}Qidiruv so'zini kiriting (Ctrl + K){% endif %}</p></div>
+</div>
+{% if q and not bor %}<div class="card empty">Hech narsa topilmadi</div>{% endif %}
+<div class="grid" style="grid-template-columns:1fr 1fr;align-items:start">
+  {% if res.talabalar %}<div class="card" style="grid-column:1/-1"><div class="card-h">{% icon 'users' 22 %}<h3>Talabalar</h3></div><div class="card-b table-wrap"><table class="t"><tbody>
+    {% for t in res.talabalar %}<tr><td><a class="who" href="{% url 'talaba_detail' t.pk %}">{% avatar t 30 %}<b>{{ t.fish }}</b></a></td><td>{{ t.talaba_id }}</td><td>{{ t.guruh }}</td><td><span class="badge sm {{ t.holati|badge_rang }}">{{ t.get_holati_display }}</span></td></tr>{% endfor %}
+  </tbody></table></div></div>{% endif %}
+  {% if res.guruhlar %}<div class="card"><div class="card-h">{% icon 'group' 22 %}<h3>Guruhlar</h3></div><div class="card-b">{% for g in res.guruhlar %}<p><a class="fw-6" href="{% url 'talabalar' %}?guruh={{ g.pk }}" style="color:var(--primary)">{{ g.nomi }}</a> — {{ g.yonalish.nomi }}</p>{% endfor %}</div></div>{% endif %}
+  {% if res.yonalishlar %}<div class="card"><div class="card-h">{% icon 'book' 22 %}<h3>Yo'nalishlar</h3></div><div class="card-b">{% for y in res.yonalishlar %}<p><a class="fw-6" href="{% url 'yonalish_edit' y.pk %}" style="color:var(--primary)">{{ y.kod }}</a> — {{ y.nomi }}</p>{% endfor %}</div></div>{% endif %}
+  {% if res.fakultetlar %}<div class="card"><div class="card-h">{% icon 'landmark' 22 %}<h3>Fakultetlar</h3></div><div class="card-b">{% for f in res.fakultetlar %}<p><a class="fw-6" href="{% url 'talabalar' %}?fakultet={{ f.pk }}" style="color:var(--primary)">{{ f.nomi }}</a> — {{ f.dekan|default:"" }}</p>{% endfor %}</div></div>{% endif %}
+  {% if res.kafedralar %}<div class="card"><div class="card-h">{% icon 'layers' 22 %}<h3>Kafedralar</h3></div><div class="card-b">{% for k in res.kafedralar %}<p><a class="fw-6" href="{% url 'kafedralar' %}?q={{ k.nomi|urlencode }}" style="color:var(--primary)">{{ k.nomi }}</a> — {{ k.fakultet }}</p>{% endfor %}</div></div>{% endif %}
+</div>
+{% endblock %}

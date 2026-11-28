@@ -1,0 +1,101 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Kafedralar{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="ph-icon">{% icon 'layers' 38 '' 2 %}</span>
+  <div><h1>Kafedralar</h1><p>Universitet kafedralari, ularning tarkibi va asosiy ko'rsatkichlar</p></div>
+  <div class="actions">{% include "core/_yil_sel.html" %}</div>
+</div>
+
+<div class="stats" style="grid-template-columns:1fr .97fr .97fr 1fr">
+  <div class="stat blue">
+    <span class="s-ic">{% icon 'layers' 28 '' 1.8 %}</span>
+    <div class="s-label">Jami kafedralar</div><div class="s-value">{{ kafedralar_soni }}</div>
+    <div class="s-sub"><span class="up">{% icon 'arrow-up' 13 '' 2.6 %}+{{ kaf_osish|foiz }}</span>&nbsp; o'tgan yilga nisbatan</div>
+    <span class="s-art">{% icon 'landmark' 62 '' 1.4 %}</span>
+  </div>
+  <div class="stat green">
+    <span class="s-ic">{% icon 'cap' 28 '' 1.8 %}</span>
+    <div class="s-label">Professor-o'qituvchilar</div><div class="s-value">{{ xodimlar_soni|son }}</div>
+    <span class="s-pill fs-13" style="padding:2px 10px">{% icon 'arrow-up' 12 '' 2.6 %} +{{ xodim_osish|foiz }}</span>
+  </div>
+  <div class="stat orange">
+    <span class="s-ic">{% icon 'layers' 28 '' 1.8 %}</span>
+    <div class="s-label">Biriktirilgan yo'nalishlar</div><div class="s-value">{{ yonalishlar_soni }}</div>
+  </div>
+  <div class="stat violet">
+    <span class="s-ic">{% icon 'users' 28 '' 1.8 %}</span>
+    <div class="s-label">Talabalar soni</div><div class="s-value">{{ talabalar_soni|son }}</div>
+    <span class="s-art">{% icon 'users' 70 '' 0 %}</span>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns:1fr 1.18fr;margin-bottom:18px">
+  <div class="card">
+    <div class="card-h">{% icon 'bars' 24 '' 2.4 %}<h3>Kafedralar kesimida asosiy ko'rsatkichlar</h3></div>
+    <div class="card-b"><div class="chart-box" style="height:190px"><canvas id="chKaf"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-h">{% icon 'sitemap' 24 %}<h3>Kafedralar tashkiliy tuzilmasi</h3></div>
+    <div class="org">
+      <div class="org-root">{% icon 'landmark' 22 %} Universitet</div>
+      <svg class="org-lines" width="100%" height="34" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M50 0V14" stroke="#7d8aa0" stroke-width="1.4" vector-effect="non-scaling-stroke" fill="none"/>
+        <path id="orgH" d="" stroke="#7d8aa0" stroke-width="1.4" vector-effect="non-scaling-stroke" fill="none"/>
+      </svg>
+      <div class="org-row" id="orgRow" style="grid-template-columns:repeat({{ org|length }},1fr)">
+        {% for f in org %}
+        <a href="{% url 'kafedralar' %}?fakultet={{ f.pk }}" class="org-node" style="background:{% cycle '#e3eefc' '#dcf5e5' '#ebe5fb' '#fde9d5' '#e0f2f7' '#fbe4ec' as bg %}">
+          <span style="color:{% cycle '#2563eb' '#16a34a' '#7c3aed' '#ea6c0c' '#0e8fb0' '#d13a72' %}">{% icon 'landmark' 22 %}</span>
+          <span>{{ f.nomi }}</span><small>{{ f.k }} kafedra</small>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <form class="card-h pb-12" method="get">{% icon 'users' 26 %}<h3 class="fs-18">Kafedralar ro'yxati</h3>
+    <div class="right">
+      <div class="search-in" style="width:382px">{% icon 'search' 20 %}<input class="input" name="q" value="{{ request.GET.q }}" placeholder="Kafedra nomi bo'yicha qidirish..."></div>
+      <span class="sel with-icon" style="width:286px"><span class="ic-left">{% icon 'filter' 18 '' 1.8 %}</span><select name="fakultet" data-autosubmit><option value="">Fakultet: Barchasi</option>{% for f in fakultetlar %}<option value="{{ f.pk }}" {% if request.GET.fakultet == f.pk|stringformat:'s' %}selected{% endif %}>Fakultet: {{ f.nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+      <a class="btn btn-primary fs-16" href="{% url 'kafedra_yangi' %}" style="padding:0 22px">{% icon 'plus' 20 %} Yangi kafedra</a>
+    </div>
+  </form>
+  <div class="table-wrap tw">
+    <table class="t">
+      <thead><tr><th>№</th><th>Kafedra nomi</th><th>Fakultet</th><th>Kafedra mudiri</th><th class="c">O'qituvchilar soni</th><th class="c">Talabalar soni</th><th class="c">Holat</th><th></th></tr></thead>
+      <tbody>
+      {% for k in page %}
+        <tr>
+          <td class="c">{{ page.start_index|add:forloop.counter0 }}</td>
+          <td class="fw-5 fs-15">{{ k.nomi }}</td>
+          <td><span class="badge sm" style="{{ k.fakultet_id|fak_badge }}">{{ k.fakultet.qisqa_nomi }} fakulteti</span></td>
+          <td>{% if k.mudir %}<div class="who">{% avatar k.mudir 34 %}<span class="fw-5">{{ k.mudir.unvon }} {{ k.mudir.familiya }} {{ k.mudir.ism }}</span></div>{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="c fw-5">{{ k.oqituvchilar }}</td>
+          <td class="c fw-5">{{ k.talabalar_soni|son }}</td>
+          <td class="c"><span class="badge {{ k.holat|badge_rang }} sm">{{ k.get_holat_display }}</span></td>
+          <td class="c"><span class="dropdown"><button class="more-plain" data-toggle>{% icon 'dots' 22 %}</button>
+            <div class="menu"><a href="{% url 'kafedra_edit' k.pk %}">{% icon 'pencil' 18 %} Tahrirlash</a><a href="{% url 'yonalishlar' %}?q=&fakultet={{ k.fakultet_id }}">{% icon 'book' 18 %} Yo'nalishlar</a><button class="danger" data-confirm="{% url 'kafedra_delete' k.pk %}" data-text="«{{ k.nomi }}» o'chiriladi.">{% icon 'trash' 18 %} O'chirish</button></div></span></td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="empty">Kafedra topilmadi</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/_pager.html" with birlik="kafedra" %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  var v = {{ ch_kaf|safe }};
+  UB.bar("chKaf", ["Kafedralar", "Professor-o'qituvchilar", "Talabalar"], v, ["#1f63d8", "#8cc0f5", "#8cc0f5"],
+    {max: UB.niceMax(v[2], 3000), step: 3000, barPct: .72, xSize: 13});
+  // Tashkiliy tuzilma chiziqlari
+  (function () {
+    var n = {{ org|length }}, d = "M" + (50 / n) + " 34V14H" + (100 - 50 / n) + "";
+    for (var i = 0; i < n; i++) { var x = (i + .5) * 100 / n; d += " M" + x + " 14V34"; }
+    document.getElementById("orgH").setAttribute("d", d);
+  })();
+</script>
+{% endblock %}

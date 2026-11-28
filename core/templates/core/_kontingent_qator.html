@@ -1,0 +1,2 @@
+{% load ui %}<td class="c">{{ r.jami|son }}</td><td class="c">{{ r.qabul|son }}</td><td class="c">{{ r.bitirgan|son }}</td><td class="c">{{ r.tatil|son }}</td><td class="c">{{ r.kochirilgan|son }}</td><td class="c">{{ r.chetlatilgan|son }}</td>
+<td class="c">{% if r.osish is None %}<span class="muted">—</span>{% elif r.osish >= 0 %}<span class="pct up">▲ +{{ r.osish|foiz }}</span>{% else %}<span class="pct down">▼ {{ r.osish|foiz }}</span>{% endif %}</td>

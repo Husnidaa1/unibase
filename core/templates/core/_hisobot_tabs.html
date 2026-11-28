@@ -1,0 +1,7 @@
+{% load ui %}<div class="sr-tabs">
+  <a href="{% url 'smart_reports' %}?tab=yarat" class="{% if t == 'yarat' %}on{% endif %}">{% icon 'bars' 19 '' 2.2 %} Smart hisobot</a>
+  <a href="{% url 'hisobotlar' %}" class="{% if t == 'konstruktor' %}on{% endif %}">{% icon 'sliders' 19 %} Hisobot konstruktori</a>
+  <a href="{% url 'smart_reports' %}?tab=saqlangan" class="{% if t == 'saqlangan' %}on{% endif %}">{% icon 'bookmark' 19 %} Saqlangan</a>
+  <a href="{% url 'smart_reports' %}?tab=avto" class="{% if t == 'avto' %}on{% endif %}">{% icon 'calendar' 19 %} Avtomatik</a>
+  <a href="{% url 'smart_reports' %}?tab=shablon" class="{% if t == 'shablon' %}on{% endif %}">{% icon 'layers' 19 %} Shablonlar</a>
+</div>

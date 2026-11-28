@@ -1,0 +1,103 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Smart Data Control{% endblock %}
+{% block search_ph %}Talaba, guruh, ID yoki hujjat bo'yicha qidirish...{% endblock %}
+{% block content %}
+<div class="page-head" style="align-items:center">
+  <span class="sdc-shield" style="border-radius:16px;width:64px;height:64px">{% icon 'database' 34 '' 2 %}</span>
+  <div><h1>Smart Data Control</h1><p>Ma'lumotlar bazasi sifati nazorati va xatoliklarni aniqlash tizimi</p></div>
+  <div class="actions">
+    <form method="post" action="{% url 'sifat_tekshir' %}">{% csrf_token %}<button class="btn btn-primary btn-lg">{% icon 'play' 16 %} Avtomatik tekshirish</button></form>
+    <a class="btn btn-ghost btn-lg" href="{% url 'sifat_tarixi' %}">{% icon 'calendar' 20 %} Tekshiruv tarixi</a>
+    <a class="btn btn-ghost btn-lg" href="{% url 'admin_panel' %}">{% icon 'settings' 20 %} Sozlamalar</a>
+  </div>
+</div>
+
+<div class="grid sdc2-top">
+  <div class="card">
+    <div class="card-h"><h3 class="fs-18">Ma'lumotlar sifati</h3><div class="right"><span class="badge {% if t.sifat >= 95 %}green{% elif t.sifat >= 90 %}orange{% else %}red{% endif %}">{% icon 'check-circle' 15 %}&nbsp;{% if t.sifat >= 95 %}Yaxshi{% elif t.sifat >= 90 %}O'rtacha{% else %}Past{% endif %}</span></div></div>
+    <div class="card-b" style="display:grid;justify-items:center;gap:12px">
+      <div class="ring" style="width:210px;height:210px"><canvas id="chSifat"></canvas>
+        <div class="val"><div><b style="font-size:52px;color:var(--text);letter-spacing:-1px">{{ t.sifat|floatformat:0 }}%</b><br><span class="fs-16">Sifat darajasi</span><br><span class="c-ok">{% icon 'cap' 26 %}</span></div></div></div>
+      <div class="ok-box w-100 fs-14" style="padding:10px 14px"><span class="c-ok">{% icon 'check-circle' 22 %}</span><span>{% if t.sifat >= 95 %}Ma'lumotlar bazasi umumiy holati barqaror.{% else %}Ma'lumotlar sifatini oshirish talab etiladi.{% endif %} {{ t.muammoli|son }} ta yozuvni ko'rib chiqish tavsiya etiladi.</span></div>
+    </div>
+  </div>
+  <div class="sdc2-tiles">
+    <div class="card tile"><span class="ti blue">{% icon 'database' 24 '' 1.8 %}</span><div><small>Jami yozuvlar</small><b>{{ t.jami|son }}</b></div>{% if jami_osish is not None %}<span class="pct up">↑ +{{ jami_osish|foiz }}</span>{% endif %}</div>
+    <div class="card tile"><span class="ti green">{% icon 'check' 24 '' 3 %}</span><div><small>To'g'ri yozuvlar</small><b>{{ togri|son }}</b></div><span class="pct up">{{ t.sifat|floatformat:0 }}%</span></div>
+    <div class="card tile"><span class="ti orange">{% icon 'alert' 24 '' 2.2 %}</span><div><small>Tekshiruv talab etiladi</small><b>{{ t.muammoli|son }}</b></div><span class="pct" style="background:#fde6c5;color:#9a4b07">{{ muammo_f|floatformat:0 }}%</span></div>
+    <div class="card tile"><span class="ti blue">{% icon 'clock' 24 '' 1.8 %}</span><div><small>Oxirgi tekshiruv</small><b class="fs-18">{{ t.vaqt|date:"d.m.Y, H:i" }}</b></div><span class="pct up">✓ Muvaffaqiyatli</span></div>
+  </div>
+  <div class="card">
+    <div class="card-h">{% icon 'bars' 22 '' 2.4 %}<h3 class="fs-18">Aniqlangan muammolar</h3><div class="right"><a class="link-chip" style="background:none" href="#royxat">Barchasini ko'rish {% icon 'arrow-right' 14 %}</a></div></div>
+    <div class="card-b stack-12">
+      {% for k, nom, ik, rang, n, w in barlar %}
+      <a class="pbar" href="?turi={{ k }}#royxat"><span class="pb-ic {{ rang }}">{% icon ik 22 '' 1.8 %}</span>
+        <span class="pb-mid"><b>{{ nom }}</b><span class="track"><i class="{{ rang }}" style="width:{{ w|floatformat:0 }}%"></i></span></span>
+        <span class="pb-n">{{ n }} ta</span>{% icon 'chevron-right' 18 %}</a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="ai-strip">
+  {% include "core/_robot.html" with rid="sdc" o=120 %}
+  <div class="as-txt"><h3>Aqlli tahlil (AI)</h3><p>Ma'lumotlardagi xatoliklar sababini tahlil qiladi va tuzatish bo'yicha tavsiyalar beradi.</p></div>
+  <div class="as-chips"><span>{% icon 'check-circle' 16 %} Xatolik sababini aniqlash</span><span>{% icon 'check-circle' 16 %} Tuzatish bo'yicha tavsiyalar</span><span>{% icon 'check-circle' 16 %} Avtomatik ustuvorlik</span></div>
+  <a class="btn btn-primary btn-lg" href="?ai=1#ai">{% icon 'sparkles' 18 %} AI tahlilini ishga tushirish</a>
+</div>
+
+{% if ai %}
+<div class="card" id="ai" style="margin-bottom:18px">
+  <div class="card-h">{% icon 'sparkles' 22 %}<h3>AI tahlil natijalari</h3><span class="muted fs-14">{{ ai.jami }} ta muammo · {{ ai.xulosalar|length }} ta sabab aniqlandi</span>
+    <div class="right">{% if ai.tuzatiladi %}<form method="post" action="{% url 'sifat_tuzat' %}">{% csrf_token %}<button class="btn btn-primary" style="height:38px">{% icon 'zap' 16 %} {{ ai.tuzatiladi }} tasini avtomatik tuzatish</button></form>{% endif %}
+      <form method="post" action="{% url 'muammolar_korib' %}">{% csrf_token %}<button class="btn btn-ghost" style="height:38px">{% icon 'check' 16 %} Hammasini ko'rib chiqishga olish</button></form></div></div>
+  <div class="table-wrap tw tw-b"><table class="t fs-14"><thead><tr><th>Ustuvorlik</th><th>Muammo</th><th class="c">Soni</th><th>Ehtimoliy sabab va tavsiya</th><th>Eng ko'p uchraydi</th><th class="c">Tuzatish</th></tr></thead><tbody>
+  {% for x in ai.xulosalar %}<tr><td><span class="badge sm {{ x.rang }}">{{ x.ustuvorlik }}</span></td><td><b class="fw-6">{{ x.turi }}</b><br><small class="muted">{{ x.kod }}</small></td>
+    <td class="c"><b>{{ x.n }}</b><br><small class="muted">{{ x.ulush|floatformat:0 }}%</small></td><td style="max-width:420px">{{ x.sabab }}{% if x.import %}<br><small style="color:#b86a00">{{ x.import }} tasi Smart Import orqali kiritilgan — import shablonini tekshiring.</small>{% endif %}</td>
+    <td>{{ x.fakultet }}<br><small class="muted">{{ x.fak_ulush|floatformat:0 }}% holat</small></td>
+    <td class="c">{% if x.avto %}<span class="badge sm green">Avtomatik</span>{% else %}<span class="badge sm gray">Qo'lda</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endif %}
+
+<div class="card" id="royxat">
+  <form class="card-h" method="get">{% icon 'list' 22 %}<h3 class="fs-18">So'nggi aniqlangan xatoliklar</h3>
+    <div class="right">
+      <span class="sel" style="width:190px"><select name="turi" data-autosubmit><option value="">Barcha turlar</option>{% for k, v, n in tablar %}{% if k %}<option value="{{ k }}" {% if request.GET.turi == k %}selected{% endif %}>{{ v }} ({{ n }})</option>{% endif %}{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+      <span class="sel with-icon" style="width:190px"><span class="ic-left">{% icon 'calendar' 17 %}</span><select name="kun" data-autosubmit><option value="">Barcha vaqt</option><option value="1" {% if request.GET.kun == '1' %}selected{% endif %}>Bugun</option><option value="7" {% if request.GET.kun == '7' %}selected{% endif %}>So'nggi 7 kun</option><option value="30" {% if request.GET.kun == '30' %}selected{% endif %}>So'nggi 30 kun</option></select>{% icon 'chevron-down' 18 %}</span>
+      <span class="sel" style="width:180px"><select name="holat" data-autosubmit><option value="">Barcha holatlar</option>{% for k, v in holatlar %}{% if k != 'tasdiqlangan' %}<option value="{{ k }}" {% if request.GET.holat == k %}selected{% endif %}>{{ v }}</option>{% endif %}{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+      <a class="btn btn-ghost" href="{% qs eksport=1 page=None %}">{% icon 'download' 17 %} Eksport (Excel)</a>
+    </div></form>
+  <div class="table-wrap tw">
+    <table class="t fs-14">
+      <thead><tr><th>#</th><th>Talaba ID</th><th>F.I.Sh.</th><th>Muammo turi</th><th>Tafsilot</th><th>Aniqlangan sana</th><th>Holat</th><th class="c">Amallar</th></tr></thead>
+      <tbody>
+      {% for m in page %}
+        <tr>
+          <td>{{ page.start_index|add:forloop.counter0 }}</td>
+          <td><span class="code-badge">{{ m.talaba.talaba_id }}</span></td>
+          <td class="nowrap">{{ m.talaba.fish }}</td>
+          <td class="nowrap"><span class="badge sm {% if m.turi == 'dublikat' %}red{% elif m.turi == 'toldirilmagan' %}orange{% elif m.turi == 'boglanish' %}violet{% else %}yellow{% endif %}">{% if m.turi == 'dublikat' %}{% icon 'users' 13 %}{% elif m.turi == 'toldirilmagan' %}{% icon 'file' 13 %}{% elif m.turi == 'boglanish' %}{% icon 'link' 13 %}{% else %}{% icon 'code' 13 %}{% endif %}&nbsp;{{ m.get_turi_display }}</span></td>
+          <td class="fs-13" style="min-width:200px">{{ m.tavsif }}</td>
+          <td class="nowrap">{{ m.aniqlangan|date:"d.m.Y, H:i" }}</td>
+          <td class="nowrap">{% if m.holat == 'korilmoqda' %}<span class="badge sm orange">{% icon 'clock' 13 %}&nbsp;Ko'rib chiqilmoqda</span>{% else %}<span class="badge sm red">{% icon 'alert' 13 %}&nbsp;Tuzatish kerak</span>{% endif %}</td>
+          <td class="c nowrap">
+            <a class="icon-btn" href="{% url 'talaba_detail' m.talaba_id %}" title="Ko'rish">{% icon 'eye' 18 %}</a>
+            <a class="icon-btn" href="{% url 'talaba_edit' m.talaba_id %}" title="Tuzatish">{% icon 'pencil' 16 %}</a>
+            <span class="dropdown"><button class="more-plain" data-toggle>{% icon 'dots' 18 %}</button>
+              <div class="menu">
+                <form method="post" action="{% url 'muammo_holat' m.pk %}">{% csrf_token %}<input type="hidden" name="holat" value="korilmoqda"><button>{% icon 'clock' 16 %} Ko'rib chiqilmoqda</button></form>
+                <form method="post" action="{% url 'muammo_holat' m.pk %}">{% csrf_token %}<input type="hidden" name="holat" value="tasdiqlangan"><button>{% icon 'check' 16 %} Xato emas — tasdiqlash</button></form>
+              </div></span>
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="empty">Muammo topilmadi 🎉</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/_pager.html" with birlik="yozuv" %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>UB.donut("chSifat", ["To'g'ri", "Muammoli"], [{{ togri }}, {{ t.muammoli }}], ["#16c46a", "#e7ecf3"], {cutout: "84%", labels: false});</script>
+{% endblock %}

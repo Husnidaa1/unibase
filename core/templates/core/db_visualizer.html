@@ -1,0 +1,294 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Database Visualizer{% endblock %}
+{% block search_ph %}Tizim bo'ylab qidirish...{% endblock %}
+{% block content %}
+<div class="dbv">
+<div class="page-head" style="margin-bottom:12px;align-items:center">
+  <span class="dbv-logo">{% icon 'database' 34 '' 1.8 %}</span>
+  <div><h1>Database Visualizer</h1><p>Universitet ma'lumotlar bazasining tuzilmasi va jadvallar orasidagi bog'lanishlar</p></div>
+  <div class="actions dbv-tabs">
+    <a href="?tab=er" class="{% if tab == 'er' %}on{% endif %}">{% icon 'share-tree' 18 %} ER-diagramma</a>
+    <a href="?tab=jadvallar" class="{% if tab == 'jadvallar' %}on{% endif %}">{% icon 'list' 18 %} Jadvallar</a>
+    <a href="?tab=sql" class="{% if tab == 'sql' %}on{% endif %}">{% icon 'file' 18 %} So'rovlar (SQL)</a>
+    <a href="?tab=statistika" class="{% if tab == 'statistika' %}on{% endif %}">{% icon 'bars' 18 '' 2.4 %} Statistika</a>
+  </div>
+</div>
+
+{% if tab == 'er' %}
+<div class="dbv-grid">
+  <div class="dbv-canvas-card">
+    <div class="dbv-tool">
+      <div class="zoomer"><button type="button" id="zOut" title="Kichiklashtirish">{% icon 'zoom-out' 18 %}</button><span id="zVal">100%</span><button type="button" id="zIn" title="Kattalashtirish">{% icon 'zoom-in' 18 %}</button></div>
+      <button type="button" class="tb" id="zFit" title="Ekranga sig'dirish">{% icon 'maximize' 18 %}</button>
+      <button type="button" class="tb" id="mPan" title="Siljitish (Space)">{% icon 'hand' 18 %}</button>
+      <button type="button" class="tb on" id="mSel" title="Tanlash va sudrash">{% icon 'pointer' 18 %}</button>
+      <button type="button" class="tb" id="erReset" title="Joylashuvni tiklash">{% icon 'share-tree' 18 %}</button>
+      <span class="sep"></span>
+      <label class="tg-sw"><span class="switch"><input type="checkbox" id="oBog" checked><span></span></span> Bog'lanishlar</label>
+      <label class="tg-sw"><span class="switch"><input type="checkbox" id="oKey" checked><span></span></span> Kalitlar (PK/FK)</label>
+      <label class="tg-sw"><span class="switch"><input type="checkbox" id="oTur" checked><span></span></span> Maydon turlari</label>
+      <label class="tg-sw"><span class="switch"><input type="checkbox" id="oAll"><span></span></span> Tizim jadvallari</label>
+      <button type="button" class="tb wide" id="erPng">{% icon 'download' 17 %} Rasm (PNG)</button>
+    </div>
+    <div style="position:relative"><div class="er-wrap dark" id="erWrap"><svg id="er" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="minimap" id="mini"><svg id="miniSvg"></svg><div class="mm-view" id="mmView"></div></div></div>
+    <div class="dbv-foot">
+      <span>{% icon 'database' 18 '' 1.8 %} Jadvallar: <b id="fJad">{{ jadvallar|length }}</b></span>
+      <span>{% icon 'link' 18 %} Bog'lanishlar: <b id="fBog">{{ fk_soni }}</b></span>
+      <span>{% icon 'layers' 18 %} Normal shakl: <em class="ok">3NF</em></span>
+      {% if yaxlitlik %}<span>{% icon 'check-circle' 18 %} Ma'lumotlar yaxlitligi: <em class="ok">{{ yaxlitlik }}%</em></span>{% endif %}
+      <span class="ml-auto">{% icon 'list' 18 %} Jami yozuvlar: <b>{{ jami_qator|son }}</b></span>
+    </div>
+  </div>
+
+  <aside class="dbv-side">
+    <div class="dbv-card">
+      <div class="dbv-ch">{% icon 'database' 22 '' 1.8 %}<b>Jadval ma'lumotlari</b></div>
+      <div class="sel-tbl" id="sNom">{% icon 'grid' 22 %} <span>talaba</span></div>
+      <div class="dbv-subtabs"><button class="on" data-st="umumiy">Umumiy</button><button data-st="maydon">Maydonlar</button><button data-st="bog">Bog'lanishlar</button></div>
+      <div id="sBody"></div>
+    </div>
+    <div class="dbv-card info">{% icon 'alert' 20 '' 1.8 %}<div><b>Ma'lumot</b><p id="sInfo">Jadvalni bosing — uning maydonlari va bog'lanishlari shu yerda ko'rinadi. Jadvallarni sudrab joylashtirish mumkin.</p></div></div>
+    <div class="dbv-card dbstat"><span class="dbi">{% icon 'database' 34 '' 1.6 %}</span><div><b>Ma'lumotlar bazasi</b><span class="on-dot">Onlayn</span><small>{{ db_versiya }}</small></div></div>
+  </aside>
+</div>
+
+{% elif tab == 'jadvallar' %}
+<div class="card"><div class="table-wrap" style="padding:14px">
+  <table class="t">
+    <thead><tr><th>Jadval</th><th>Tavsif</th><th class="c">Ustunlar</th><th class="c">Yozuvlar</th><th>Tashqi kalitlar (FK)</th><th>Normallashtirish izohi</th></tr></thead>
+    <tbody>
+    {% for j in jadvallar %}
+      <tr><td><details><summary style="cursor:pointer"><code class="tbl">{{ j.nom }}</code></summary>
+          <table class="cols">{% for c in j.ustunlar %}<tr><td>{% if c.pk %}<i class="k pk"></i>{% elif c.fk %}<i class="k fk"></i>{% elif c.unique %}<i class="k u"></i>{% endif %}</td><td><b>{{ c.nom }}</b></td><td class="muted">{{ c.tur }}{% if c.null %} NULL{% endif %}</td><td class="muted">{% if c.fk %}→ {{ c.fk }}{% endif %}</td></tr>{% endfor %}</table></details></td>
+        <td>{{ j.izoh|capfirst }}</td><td class="c">{{ j.ustunlar|length }}</td><td class="c"><b>{{ j.soni|son }}</b></td>
+        <td class="fs-125">{% for c in j.ustunlar %}{% if c.fk %}<span class="badge sm blue" style="margin:2px">{{ c.nom }} → {{ c.fk }}</span>{% endif %}{% endfor %}</td>
+        <td class="muted fs-125">{{ j.normal }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+
+{% elif tab == 'statistika' %}
+<div class="grid" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start">
+  <div class="card"><div class="card-h">{% icon 'bars' 22 '' 2.4 %}<h3>Jadvallar hajmi (diskda)</h3><div class="right muted">{{ db_versiya }}</div></div>
+    <div class="card-b"><div class="chart-box" style="height:520px"><canvas id="chHajm"></canvas></div></div></div>
+  <div class="card"><div class="card-h">{% icon 'list' 22 %}<h3>Yozuvlar soni</h3></div>
+    <div class="table-wrap tw tw-b"><table class="t fs-14"><thead><tr><th>Jadval</th><th class="c">Yozuvlar</th><th class="c">Hajm</th></tr></thead><tbody>
+    {% for s in stat %}<tr><td><code class="tbl">{{ s.nom }}</code></td><td class="c"><b>{{ s.soni|son }}</b></td><td class="c muted">{{ s.hajm }}</td></tr>{% endfor %}
+    <tr style="background:var(--head)"><td><b>JAMI</b></td><td class="c"><b>{{ jami_qator|son }}</b></td><td></td></tr></tbody></table></div></div>
+</div>
+
+{% else %}
+<div class="grid" style="grid-template-columns:minmax(0,1fr) 380px;align-items:start">
+  <div class="card">
+    <div class="card-h">{% icon 'file' 22 %}<h3>SQL so'rov</h3><div class="right muted fs-13">Faqat SELECT · faqat o'qish rejimi · 5 soniya · 500 qator</div></div>
+    <div class="card-b">
+      {% if sql_ruxsat %}
+      <textarea id="sql" class="sql-ed" spellcheck="false">{{ namunalar.0.1 }}</textarea>
+      <div style="display:flex;gap:10px;margin-top:10px;align-items:center"><button class="btn btn-primary" id="sqlRun">{% icon 'zap' 18 %} Bajarish (Ctrl+Enter)</button><span class="muted" id="sqlInfo"></span></div>
+      <div id="sqlOut" class="table-wrap" style="margin-top:14px;max-height:520px;overflow:auto"></div>
+      {% else %}<div class="alert error">{% icon 'lock' 18 %} SQL konsol faqat administratorlar uchun.</div>{% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h">{% icon 'bulb' 22 %}<h3>Namuna so'rovlar</h3></div>
+    <div class="card-b stack-8">{% for nom, s in namunalar %}<button type="button" class="q-row" data-sql="{{ s }}"><span>{{ nom }}</span>{% icon 'chevron-right' 18 %}</button>{% endfor %}</div>
+  </div>
+</div>
+{% endif %}
+</div>
+{{ sxema|json_script:"sxema" }}
+{% if stat %}{{ stat|json_script:"stat" }}{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var S = JSON.parse(JSON.parse(document.getElementById("sxema").textContent));
+  var stEl = document.getElementById("stat");
+  if (stEl) {
+    var st = JSON.parse(stEl.textContent).filter(function (x) { return x.bayt; }).slice(0, 18);
+    new Chart(document.getElementById("chHajm"), {type: "bar", data: {labels: st.map(function (x) { return x.nom; }),
+      datasets: [{data: st.map(function (x) { return +(x.bayt / 1048576).toFixed(2); }), backgroundColor: "#5d9cf2", borderRadius: 4}]},
+      options: {indexAxis: "y", plugins: {tooltip: {callbacks: {label: function (c) { return " " + c.raw + " MB"; }}}},
+        scales: {x: {title: {display: true, text: "MB"}, grid: {color: "#e6ebf3"}}, y: {grid: {display: false}}}}});
+  }
+  var svg = document.getElementById("er");
+  if (svg) {
+    var NS = "http://www.w3.org/2000/svg", W = 262, RH = 22, HH = 40, KEY = "ub-er2-pos";
+    var RANG = {blue: ["#1e63ff", "#3d8bff"], violet: ["#7b3ff2", "#9a6bff"], green: ["#10b38a", "#2fd3a6"], cyan: ["#0e9fd8", "#36c2f0"], orange: ["#f08a1c", "#ffae4a"]};
+    var IK = {pk: "🔑", fk: "🔗"};
+    var opt = {bog: true, key: true, tur: true, all: false};
+    var pos = {}; try { pos = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+    var boxes = {}, tanlangan = "talaba", scale = 1, mode = "sel";
+    var defs = document.createElementNS(NS, "defs");
+    defs.innerHTML = Object.keys(RANG).map(function (k) { return '<linearGradient id="g_' + k + '" x1="0" x2="1"><stop offset="0" stop-color="' + RANG[k][0] + '"/><stop offset="1" stop-color="' + RANG[k][1] + '"/></linearGradient>'; }).join("") +
+      '<filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+    svg.appendChild(defs);
+    var gE = document.createElementNS(NS, "g"), gB = document.createElementNS(NS, "g"); svg.appendChild(gE); svg.appendChild(gB);
+    function el(n, a, p) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+    function korinadi(t) { return opt.all || t.asosiy; }
+    function joylash() {
+      // Saqlanmagan jadvallar: JOYLASHUV dagi x — ustun, y — tartib; ustun ichida balandlik bo'yicha ketma-ket teriladi
+      boxes = {}; var ustun = {}, tizimX = 1530;
+      var royxat = S.jadvallar.filter(korinadi).map(function (t) { return {t: t, h: HH + t.ustunlar.length * RH + 8}; });
+      royxat.forEach(function (r) {
+        var x = r.t.xy ? r.t.xy[0] : tizimX, tartib = r.t.xy ? r.t.xy[1] : 9999;
+        (ustun[x] = ustun[x] || []).push({r: r, tartib: tartib});
+      });
+      Object.keys(ustun).forEach(function (x) {
+        var y = 30;
+        ustun[x].sort(function (a, b) { return a.tartib - b.tartib; }).forEach(function (u) {
+          var t = u.r.t, xx = +x;
+          if (!t.xy && y > 1100) { tizimX += 300; xx = tizimX; y = 30; }
+          var p = pos[t.nom];
+          boxes[t.nom] = {t: t, x: p ? p[0] : xx, y: p ? p[1] : y, h: u.r.h};
+          y += u.r.h + 36;
+        });
+      });
+    }
+    function colY(b, c) { var i = b.t.ustunlar.findIndex(function (x) { return x.nom === c; }); return b.y + HH + Math.max(0, i) * RH + RH / 2 + 4; }
+    function drawEdges() {
+      gE.innerHTML = ""; var n = 0;
+      if (!opt.bog) { document.getElementById("fBog").textContent = 0; return; }
+      S.boglar.forEach(function (r) {
+        var a = boxes[r.dan], b = boxes[r.ga]; if (!a || !b || r.tur === "N:M") return; n++;
+        var y1 = colY(a, r.ustun), y2 = b.y + HH / 2, right = b.x >= a.x + W / 2;
+        var x1 = right ? a.x + W : a.x, x2 = right ? b.x : b.x + W;
+        if (Math.abs(a.x - b.x) < W / 2) { x1 = a.x + W; x2 = b.x + W; }
+        var mid = x1 === x2 ? x1 + 36 : (x1 + x2) / 2;
+        var d = "M" + x1 + " " + y1 + " H" + mid + " V" + y2 + " H" + x2;
+        var hl = r.dan === tanlangan || r.ga === tanlangan;
+        el("path", {d: d, "class": "e2" + (hl ? " hl" : "")}, gE);
+        el("circle", {cx: x1, cy: y1, r: 4, "class": "e2d" + (hl ? " hl" : "")}, gE);
+        el("circle", {cx: x2, cy: y2, r: 4, "class": "e2d" + (hl ? " hl" : "")}, gE);
+        if (hl) { var lx = mid, ly = (y1 + y2) / 2; var g = el("g", {}, gE); el("rect", {x: lx - 20, y: ly - 11, width: 40, height: 22, rx: 11, "class": "e2l"}, g); var t = el("text", {x: lx, y: ly + 4, "text-anchor": "middle", "class": "e2t"}, g); t.textContent = "1:N"; }
+      });
+      document.getElementById("fBog").textContent = n;
+    }
+    function drawBoxes() {
+      gB.innerHTML = "";
+      Object.values(boxes).forEach(function (b) {
+        var t = b.t, sel = t.nom === tanlangan;
+        var g = el("g", {"class": "b2" + (sel ? " sel" : ""), transform: "translate(" + b.x + "," + b.y + ")", "data-t": t.nom}, gB);
+        el("rect", {width: W, height: b.h, rx: 12, "class": "b2b", stroke: RANG[t.rang][1], filter: sel ? "url(#glow)" : ""}, g);
+        el("path", {d: "M0 12a12 12 0 0 1 12-12h" + (W - 24) + "a12 12 0 0 1 12 12v" + (HH - 12) + "H0z", fill: "url(#g_" + t.rang + ")"}, g);
+        var h = el("text", {x: 14, y: 25, "class": "b2t"}, g); h.textContent = t.nom;
+        var c = el("text", {x: W - 12, y: 25, "class": "b2c", "text-anchor": "end"}, g); c.textContent = t.soni.toLocaleString("ru").replace(/,/g, " ");
+        t.ustunlar.forEach(function (col, i) {
+          var y = HH + i * RH + 15;
+          if (i) el("line", {x1: 10, x2: W - 10, y1: y - 15, y2: y - 15, "class": "b2s"}, g);
+          var nx = 14;
+          if (opt.key && (col.pk || col.fk)) {
+            el("rect", {x: W - (opt.tur ? 118 : 46), y: y - 12, width: 30, height: 16, rx: 4, "class": col.pk ? "kpk" : "kfk"}, g);
+            var kt = el("text", {x: W - (opt.tur ? 103 : 31), y: y, "text-anchor": "middle", "class": "kt"}, g); kt.textContent = col.pk ? "PK" : "FK";
+          }
+          var tx = el("text", {x: nx, y: y, "class": "b2f" + (col.pk ? " pk" : "")}, g); tx.textContent = (col.pk ? "🔑 " : col.fk ? "🔗 " : "") + col.nom;
+          if (opt.tur) { var ty = el("text", {x: W - 12, y: y, "text-anchor": "end", "class": "b2y"}, g); ty.textContent = col.tur.toUpperCase().replace("TIMESTAMP WITH TIME ZONE", "TIMESTAMPTZ") + (col.null ? "?" : ""); }
+        });
+        var st = null, moved = false;
+        g.addEventListener("pointerdown", function (e) { if (mode !== "sel") return; e.stopPropagation(); st = {x: e.clientX, y: e.clientY, bx: b.x, by: b.y}; moved = false; g.setPointerCapture(e.pointerId); });
+        g.addEventListener("pointermove", function (e) {
+          if (!st) return; var dx = (e.clientX - st.x) / scale, dy = (e.clientY - st.y) / scale; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+          b.x = Math.max(0, st.bx + dx); b.y = Math.max(0, st.by + dy); g.setAttribute("transform", "translate(" + b.x + "," + b.y + ")"); drawEdges();
+        });
+        g.addEventListener("pointerup", function () {
+          if (!st) return; st = null;
+          if (!moved) { tanlangan = t.nom; render(); panel(); return; }
+          pos[t.nom] = [b.x, b.y]; try { localStorage.setItem(KEY, JSON.stringify(pos)); } catch (e) {} fit(); mini();
+        });
+      });
+      document.getElementById("fJad").textContent = Object.keys(boxes).length;
+    }
+    function render() { drawEdges(); drawBoxes(); fit(); mini(); }
+    var wrap = document.getElementById("erWrap");
+    function size() { var mw = 0, mh = 0; for (var k in boxes) { mw = Math.max(mw, boxes[k].x + W + 40); mh = Math.max(mh, boxes[k].y + boxes[k].h + 40); } return [mw, mh]; }
+    function fit() { var s = size(); svg.setAttribute("viewBox", "0 0 " + s[0] + " " + s[1]); svg.style.width = s[0] * scale + "px"; svg.style.height = s[1] * scale + "px"; document.getElementById("zVal").textContent = Math.round(scale * 100) + "%"; mmView(); }
+    function setScale(v) { scale = Math.max(.3, Math.min(1.6, v)); fit(); }
+    document.getElementById("zIn").onclick = function () { setScale(scale + .1); };
+    document.getElementById("zOut").onclick = function () { setScale(scale - .1); };
+    document.getElementById("zFit").onclick = function () { var s = size(); setScale(Math.min((wrap.clientWidth - 20) / s[0], (wrap.clientHeight - 20) / s[1])); };
+    wrap.addEventListener("wheel", function (e) { if (e.ctrlKey) { e.preventDefault(); setScale(scale - e.deltaY / 800); } }, {passive: false});
+    function setMode(m) { mode = m; document.getElementById("mPan").classList.toggle("on", m === "pan"); document.getElementById("mSel").classList.toggle("on", m === "sel"); wrap.style.cursor = m === "pan" ? "grab" : ""; }
+    document.getElementById("mPan").onclick = function () { setMode("pan"); }; document.getElementById("mSel").onclick = function () { setMode("sel"); };
+    var pan = null;
+    wrap.addEventListener("pointerdown", function (e) { if (mode === "pan" || e.target === svg || e.button === 1) { pan = {x: e.clientX, y: e.clientY, l: wrap.scrollLeft, t: wrap.scrollTop}; } });
+    window.addEventListener("pointermove", function (e) { if (pan) { wrap.scrollLeft = pan.l - (e.clientX - pan.x); wrap.scrollTop = pan.t - (e.clientY - pan.y); } });
+    window.addEventListener("pointerup", function () { pan = null; });
+    wrap.addEventListener("scroll", mmView);
+    // mini-xarita
+    var mm = document.getElementById("miniSvg");
+    function mini() {
+      var s = size(), k = 190 / s[0]; mm.setAttribute("viewBox", "0 0 " + s[0] + " " + s[1]); mm.style.height = s[1] * k + "px"; mm.innerHTML = "";
+      Object.values(boxes).forEach(function (b) { el("rect", {x: b.x, y: b.y, width: W, height: b.h, rx: 14, fill: RANG[b.t.rang][0], opacity: b.t.nom === tanlangan ? 1 : .7}, mm); });
+      mmView();
+    }
+    function mmView() {
+      var s = size(), k = 190 / (s[0] * scale), v = document.getElementById("mmView");
+      v.style.left = wrap.scrollLeft * k + "px"; v.style.top = wrap.scrollTop * k + "px"; v.style.width = Math.min(190, wrap.clientWidth * k) + "px"; v.style.height = wrap.clientHeight * k + "px";
+    }
+    document.getElementById("mini").addEventListener("click", function (e) {
+      var r = this.getBoundingClientRect(), s = size(), k = (s[0] * scale) / 190;
+      wrap.scrollLeft = (e.clientX - r.left) * k - wrap.clientWidth / 2; wrap.scrollTop = (e.clientY - r.top) * k - wrap.clientHeight / 2;
+    });
+    // Tanlangan jadval paneli
+    var subtab = "umumiy";
+    function panel() {
+      var t = S.jadvallar.find(function (x) { return x.nom === tanlangan; }); if (!t) return;
+      document.querySelector("#sNom span").textContent = t.nom + " (" + t.izoh + ")";
+      var fks = t.ustunlar.filter(function (c) { return c.fk; }), pk = t.ustunlar.filter(function (c) { return c.pk; });
+      var kir = S.boglar.filter(function (r) { return r.ga === t.nom; }), chiq = S.boglar.filter(function (r) { return r.dan === t.nom; });
+      var esc = function (s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; };
+      var h = "";
+      if (subtab === "umumiy") {
+        h = '<dl class="kvl"><dt>Jadval nomi:</dt><dd>' + t.nom + '</dd><dt>Model:</dt><dd>' + t.model + '</dd><dt>Yozuvlar soni:</dt><dd>' + t.soni.toLocaleString("ru").replace(/,/g, " ") +
+          '</dd><dt>Asosiy kalit (PK):</dt><dd>' + pk.map(function (c) { return c.nom; }).join(", ") + '</dd><dt>Tashqi kalitlar (FK):</dt><dd>' + (fks.map(function (c) { return c.nom; }).join(", ") || "—") +
+          '</dd><dt>Ustunlar:</dt><dd>' + t.ustunlar.length + '</dd><dt>Holati:</dt><dd><span class="badge sm green">Faol</span></dd></dl>';
+      } else if (subtab === "maydon") {
+        h = '<div class="flist">' + t.ustunlar.map(function (c) { return '<div><span>' + (c.pk ? '<em class="kpk">PK</em>' : c.fk ? '<em class="kfk">FK</em>' : c.unique ? '<em class="ku">U</em>' : '<em></em>') + esc(c.nom) + '</span><small>' + esc(c.tur) + (c.null ? " · NULL" : "") + '</small></div>'; }).join("") + '</div>';
+      } else {
+        h = '<div class="blist">' + chiq.map(function (r) { return '<a data-go="' + r.ga + '">' + IK.fk + ' ' + r.ga + ' <small>(' + r.ustun + ')</small><em>N : 1</em></a>'; }).join("") +
+          kir.map(function (r) { return '<a data-go="' + r.dan + '">↩ ' + r.dan + ' <small>(' + r.ustun + ')</small><em>1 : N</em></a>'; }).join("") + '</div>' || '<p class="muted">Bog\'lanish yo\'q</p>';
+      }
+      document.getElementById("sBody").innerHTML = h;
+      document.getElementById("sInfo").textContent = (t.normal || (t.izoh + " jadvali.")) + " " + (kir.length ? kir.length + " ta jadval unga bog'langan." : "");
+      document.querySelectorAll("[data-go]").forEach(function (a) { a.onclick = function () { tanlangan = a.dataset.go; if (!boxes[tanlangan]) { opt.all = true; document.getElementById("oAll").checked = true; joylash(); } render(); panel(); var b = boxes[tanlangan]; if (b) { wrap.scrollLeft = b.x * scale - 80; wrap.scrollTop = b.y * scale - 40; } }; });
+    }
+    document.querySelectorAll("[data-st]").forEach(function (b) { b.onclick = function () { subtab = b.dataset.st; document.querySelectorAll("[data-st]").forEach(function (x) { x.classList.toggle("on", x === b); }); panel(); }; });
+    [["oBog", "bog"], ["oKey", "key"], ["oTur", "tur"], ["oAll", "all"]].forEach(function (p) {
+      document.getElementById(p[0]).addEventListener("change", function () { opt[p[1]] = this.checked; if (p[1] === "all") joylash(); render(); });
+    });
+    document.getElementById("erReset").onclick = function () { pos = {}; try { localStorage.removeItem(KEY); } catch (e) {} joylash(); render(); };
+    document.getElementById("erPng").onclick = function () {
+      var clone = svg.cloneNode(true), vb = svg.getAttribute("viewBox").split(" ");
+      var css = [].slice.call(document.styleSheets).map(function (s) { try { return [].slice.call(s.cssRules).filter(function (r) { return /\.(b2|e2|kpk|kfk|kt)/.test(r.selectorText || ""); }).map(function (r) { return r.cssText; }).join(""); } catch (e) { return ""; } }).join("");
+      var st = document.createElementNS(NS, "style"); st.textContent = css + "text{font-family:Inter,Arial,sans-serif}"; clone.insertBefore(st, clone.firstChild);
+      clone.setAttribute("width", vb[2]); clone.setAttribute("height", vb[3]); clone.style.width = clone.style.height = "";
+      var img = new Image(), url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], {type: "image/svg+xml"}));
+      img.onload = function () { var c = document.createElement("canvas"); c.width = vb[2] * 2; c.height = vb[3] * 2; var x = c.getContext("2d"); x.fillStyle = "#0b1430"; x.fillRect(0, 0, c.width, c.height); x.scale(2, 2); x.drawImage(img, 0, 0);
+        var a = document.createElement("a"); a.download = "unibase_er_diagramma.png"; a.href = c.toDataURL("image/png"); a.click(); URL.revokeObjectURL(url); };
+      img.src = url;
+    };
+    joylash(); render(); panel();
+    var s0 = size(); setScale(Math.min(1, (wrap.clientWidth - 20) / s0[0]));
+  }
+  var run = document.getElementById("sqlRun");
+  if (run) {
+    var ta = document.getElementById("sql"), out = document.getElementById("sqlOut"), info = document.getElementById("sqlInfo");
+    var esc2 = function (s) { var d = document.createElement("div"); d.textContent = s === null ? "NULL" : String(s); return d.innerHTML; };
+    function exec() {
+      info.textContent = "Bajarilmoqda..."; var fd = new FormData(); fd.append("sql", ta.value);
+      fetch("{% url 'sql_bajar' %}", {method: "POST", headers: {"X-CSRFToken": "{{ csrf_token }}"}, body: fd}).then(function (r) { return r.json(); }).then(function (d) {
+        if (d.xato) { info.textContent = ""; out.innerHTML = '<div class="alert error">' + esc2(d.xato) + '</div>'; return; }
+        info.textContent = d.qatorlar.length + " qator · " + d.ms + " ms" + (d.kesildi ? " · natija 500 qator bilan cheklandi" : "");
+        out.innerHTML = '<table class="t"><thead><tr>' + d.ustunlar.map(function (c) { return "<th>" + esc2(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+          d.qatorlar.map(function (r) { return "<tr>" + r.map(function (v) { return "<td>" + esc2(v) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
+      });
+    }
+    run.addEventListener("click", exec);
+    ta.addEventListener("keydown", function (e) { if (e.ctrlKey && e.key === "Enter") { e.preventDefault(); exec(); } });
+    document.querySelectorAll("[data-sql]").forEach(function (b) { b.addEventListener("click", function () { ta.value = b.dataset.sql; exec(); }); });
+  }
+})();
+</script>
+{% endblock %}

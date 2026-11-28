@@ -1,0 +1,21 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Tekshiruvlar tarixi{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="ph-icon">{% icon 'history' 36 %}</span>
+  <div><h1 style="font-size:30px">Tekshiruvlar tarixi</h1><p>Smart Data Control tomonidan o'tkazilgan barcha tekshiruvlar</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="{% url 'smart_data' %}">{% icon 'chevron-left' 18 %} Smart Data Control</a></div>
+</div>
+<div class="card"><div class="table-wrap" style="padding:14px">
+  <table class="t">
+    <thead><tr><th>Vaqt</th><th class="c">Jami yozuvlar</th><th class="c">Muammoli</th><th class="c">Sifat</th><th class="c">Dublikat</th><th class="c">To'ldirilmagan</th><th class="c">Bog'lanish</th><th class="c">Format</th><th class="c">Davomiylik</th><th>Bajardi</th></tr></thead>
+    <tbody>{% for t in page %}
+      <tr><td class="nowrap">{{ t.vaqt|date:"d.m.Y H:i" }}</td><td class="c">{{ t.jami|son }}</td><td class="c">{{ t.muammoli|son }}</td>
+        <td class="c"><span class="badge sm {% if t.sifat >= 97 %}green{% elif t.sifat >= 95 %}orange{% else %}red{% endif %}">{{ t.sifat|foiz }}</span></td>
+        <td class="c">{{ t.dublikat }}</td><td class="c">{{ t.toldirilmagan }}</td><td class="c">{{ t.boglanish }}</td><td class="c">{{ t.format }}</td>
+        <td class="c">{{ t.davomiylik_ms }} ms</td><td>{{ t.bajardi.username|default:"avtomatik" }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% include "core/_pager.html" with birlik="tekshiruv" %}
+</div>
+{% endblock %}

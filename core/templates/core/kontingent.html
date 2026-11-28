@@ -1,0 +1,134 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Kontingent{% endblock %}
+{% block content %}
+<div class="page-head" style="margin-bottom:14px">
+  <span class="ph-icon">{% icon 'bars' 36 '' 2.8 %}</span>
+  <div><h1>Kontingent</h1><p>Universitet talabalar kontingenti bo'yicha tahliliy ma'lumotlar</p></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'harakatlar' %}">{% icon 'history' 18 %} Harakatlar jurnali</a>
+    <a class="btn btn-ghost" href="{% url 'harakat_yangi' %}">{% icon 'plus' 18 %} Yangi buyruq</a>
+    {% include "core/_yil_sel.html" %}
+  </div>
+</div>
+
+<div class="stats stats-6">
+  {% for k in kartalar %}
+  <div class="stat {{ k.rang }}">
+    <span class="s-ic">{% icon k.ikonka 30 '' 1.8 %}</span>
+    <div class="s-label">{{ k.nom }}</div>
+    <div class="s-value">{{ k.qiymat|son }}</div>
+    {% if k.osish is not None %}<div class="s-sub">{% if k.osish >= 0 %}<span class="up">▲ +{{ k.osish|foiz }}</span>{% else %}<span class="down">▼ {{ k.osish|foiz }}</span>{% endif %}</div>{% elif k.izoh %}<div class="s-sub muted">{{ k.izoh }}</div>{% endif %}
+    <span class="s-art">{% icon k.art 46 '' 1.4 %}</span>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid" style="grid-template-columns:1.12fr 1fr 1.08fr;margin-bottom:18px">
+  <div class="card">
+    <form class="card-h" method="get">{% icon 'trend' 22 %}<h3 class="fs-17">Talabalar kontingenti dinamikasi</h3>
+      {% for k, v in request.GET.items %}{% if k != 'din' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+      <div class="right"><span class="sel"><select class="fs-13" name="din" data-autosubmit style="height:32px;padding:0 30px 0 12px">{% if joriy %}<option value="oylik" {% if din == 'oylik' %}selected{% endif %}>Oylik</option>{% endif %}<option value="yillik" {% if din == 'yillik' %}selected{% endif %}>Yillik</option></select>{% icon 'chevron-down' 14 %}</span></div>
+    </form>
+    <div class="card-b"><div class="chart-box" style="height:200px"><canvas id="chDin"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-h">{% icon 'bars' 22 '' 2.4 %}<h3 class="fs-17">Kontingent ta'lim shakli bo'yicha</h3></div>
+    <div class="card-b"><div class="chart-box" style="height:200px"><canvas id="chShakl"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-h">{% icon 'pie' 22 %}<h3 class="fs-17">{{ taqs_sarlavha }}</h3></div>
+    <div class="card-b" style="display:flex;align-items:center;gap:12px">
+      <div class="chart-box" style="width:170px;height:170px;flex:none"><canvas id="chTaqs"></canvas>
+        <div class="ring-center"><div><b style="font-size:18px">{{ taqs_jami|son }}</b><br><span class="fs-12">talabalar</span></div></div></div>
+      <ul class="legend f-1" style="gap:7px;font-size:11.5px;min-width:0">
+        {% for nom, n, p in taqs %}<li style="align-items:center;gap:7px"><span class="sw" data-i="{{ forloop.counter0 }}" style="width:11px;height:11px;margin:0"></span><span class="f-1" style="overflow:hidden;text-overflow:ellipsis">{{ nom }}</span><span>– {{ n|son }} ({{ p|foiz }})</span></li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1.48fr) minmax(0,1fr);align-items:start">
+  <div class="card">
+    <div class="card-h pb-12">{% icon 'layers' 24 %}<h3>Fakultet va yo'nalishlar kesimida kontingent</h3>
+      {% if joriy %}<div class="right tabs">
+        <a href="{% qs shakl=None %}" class="{% if not shakl %}on{% endif %}">Jami</a>
+        <a href="{% qs shakl='kunduzgi' %}" class="{% if shakl == 'kunduzgi' %}on{% endif %}">Kunduzgi</a>
+        <a href="{% qs shakl='sirtqi' %}" class="{% if shakl == 'sirtqi' %}on{% endif %}">Sirtqi</a>
+        <a href="{% qs shakl='kechki' %}" class="{% if shakl == 'kechki' %}on{% endif %}">Kechki</a>
+      </div>{% endif %}
+    </div>
+    <div class="table-wrap" style="padding:0 12px 14px">
+      <table class="t tree">
+        <thead><tr><th>№</th><th></th><th>Fakultet / Yo'nalish</th><th class="c">Jami</th><th class="c">Yangi qabul</th><th class="c">Bitirganlar</th><th class="c">Akad. ta'til</th><th class="c">Ko'chirilgan</th><th class="c">Chetlashtirilgan</th><th class="c">O'sish, %</th></tr></thead>
+        <tbody>
+        {% for f in jadval %}
+          <tr class="parent" data-p="{{ f.n }}">
+            <td>{{ f.n }}</td>
+            <td>{% if f.bolalar %}<button class="tg {% if not forloop.first %}closed{% endif %}" data-tg="{{ f.n }}" aria-label="Ochish">{% icon 'chevron-down' 16 '' 2.4 %}</button>{% endif %}</td>
+            <td><span class="c-pri">{% icon 'landmark' 16 %}</span> {{ f.nomi }}</td>
+            {% include "core/_kontingent_qator.html" with r=f.r %}
+          </tr>
+          {% for c in f.bolalar %}
+          <tr class="child" data-c="{{ f.n }}" {% if not forloop.parentloop.first %}hidden{% endif %}>
+            <td class="muted">{{ c.n }}</td><td></td><td>{{ c.nomi }}</td>
+            {% include "core/_kontingent_qator.html" with r=c.r %}
+          </tr>
+          {% endfor %}
+        {% endfor %}
+          <tr class="total"><td colspan="3"><span class="c-pri">{% icon 'layers' 18 %}</span> Jami universitet bo'yicha</td>
+            {% include "core/_kontingent_qator.html" with r=jami_qator %}</tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">{% icon 'pie' 24 %}<h3>Asosiy kesimlar bo'yicha taqsimot</h3></div>
+    <div class="card-b" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+      <div class="card" style="box-shadow:none;padding:12px 10px">
+        <div class="fw-6 fs-145" style="display:flex;gap:8px;align-items:center"><span class="c-pri">{% icon 'users' 20 %}</span>Jins bo'yicha</div>
+        <div class="chart-box" style="height:140px;margin:10px 0"><canvas id="chJins"></canvas><div style="position:absolute;inset:0;display:grid;place-items:center;pointer-events:none"><b>{{ kq_jami|son }}</b></div></div>
+        <ul class="legend fs-12" style="gap:6px">{% for nom, n in jins %}<li style="align-items:center;gap:6px"><span class="sw" style="width:11px;height:11px;margin:0;background:{% cycle '#0f4fc4' '#a8d3f7' %}"></span><span class="f-1">{{ nom }}</span><span>{{ n|son }}</span></li>{% endfor %}</ul>
+      </div>
+      <div class="card" style="box-shadow:none;padding:12px 10px">
+        <div class="fw-6 fs-145" style="display:flex;gap:8px;align-items:center"><span class="c-pri">{% icon 'cap' 20 %}</span>Ta'lim shakli</div>
+        <div class="chart-box" style="height:140px;margin:10px 0"><canvas id="chSh2"></canvas><div style="position:absolute;inset:0;display:grid;place-items:center;pointer-events:none"><b>{{ kq_jami|son }}</b></div></div>
+        <ul class="legend fs-12" style="gap:6px">{% for nom, n in shakllar %}<li style="align-items:center;gap:6px"><span class="sw" style="width:11px;height:11px;margin:0;background:{% cycle '#0f4fc4' '#a8d3f7' '#c9b5f3' %}"></span><span class="f-1">{{ nom }}</span><span>{{ n|son }}</span></li>{% endfor %}</ul>
+      </div>
+      <div class="card" style="box-shadow:none;padding:12px 10px">
+        <div class="fw-6 fs-145" style="display:flex;gap:8px;align-items:center"><span class="c-pri">{% icon 'layers' 20 %}</span>Status bo'yicha</div>
+        <div class="chart-box" style="height:140px;margin:10px 0"><canvas id="chSt"></canvas><div style="position:absolute;inset:0;display:grid;place-items:center;pointer-events:none"><b>{{ status_jami|son }}</b></div></div>
+        <ul class="legend fs-12" style="gap:6px">{% for nom, n in statuslar %}<li style="align-items:center;gap:6px"><span class="sw" style="width:11px;height:11px;margin:0;background:{% cycle '#3cb371' '#f6b26b' '#ef7b72' '#9fc5f8' %}"></span><span class="f-1">{{ nom }}</span><span>{{ n|son }}</span></li>{% endfor %}</ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  var C = {{ ch|safe }};
+  var dmin = Math.min.apply(null, C.din.data), dmax = Math.max.apply(null, C.din.data);
+  var step = Math.max(10, Math.pow(10, Math.floor(Math.log10(Math.max(dmax - dmin, 10)))) / 2);
+  UB.line("chDin", C.din.labels, C.din.data, {min: Math.floor((dmin - step) / step) * step, max: Math.ceil((dmax + step * 1.5) / step) * step, xSize: 12});
+  new Chart(document.getElementById("chShakl"), {type: "bar",
+    data: {labels: C.shakl.labels, datasets: [
+      {label: "Kunduzgi", data: C.shakl.kunduzgi, backgroundColor: "#1f5fd6", stack: "s"},
+      {label: "Sirtqi", data: C.shakl.sirtqi, backgroundColor: "#a8d3f7", stack: "s"},
+      {label: "Kechki", data: C.shakl.kechki, backgroundColor: "#d3c4f5", stack: "s", borderRadius: {topLeft: 4, topRight: 4}}]},
+    options: {plugins: {legend: {display: true, position: "bottom", labels: {boxWidth: 12, font: {size: 12}}}},
+      scales: {x: {grid: {display: false}, ticks: {font: {size: 10.5}, maxRotation: 0, autoSkip: false}}, y: {grid: {color: "#e6ebf3", borderDash: [4, 4]}, border: {display: false},
+        ticks: {callback: function (v) { return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }}}}}});
+  var TC = ["#0f4fc4", "#a8d3f7", "#5fc3e4", "#86d7a8", "#f9c896", "#c9b5f3", "#d5dbe5"];
+  document.querySelectorAll(".sw[data-i]").forEach(function (s) { s.style.background = TC[+s.dataset.i % TC.length]; });
+  UB.donut("chTaqs", C.taqs.labels, C.taqs.data, TC, {cutout: "52%", border: 2, labelSize: 11, dark: [1, 3, 4, 5, 6]});
+  UB.donut("chJins", ["Erkaklar", "Ayollar"], C.jins, ["#0f4fc4", "#a8d3f7"], {cutout: "55%", labelSize: 11, dark: [1]});
+  UB.donut("chSh2", ["Kunduzgi", "Sirtqi", "Kechki"], C.shakllar, ["#0f4fc4", "#a8d3f7", "#c9b5f3"], {cutout: "55%", labelSize: 11, dark: [1, 2]});
+  UB.donut("chSt", ["Faol", "Ta'tilda", "Chetlatilgan", "Bitirgan"], C.status, ["#3cb371", "#f6b26b", "#ef7b72", "#9fc5f8"], {cutout: "55%", labelSize: 11, dark: [1, 2, 3]});
+  document.querySelectorAll("[data-tg]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var closed = b.classList.toggle("closed");
+      document.querySelectorAll('[data-c="' + b.dataset.tg + '"]').forEach(function (r) { r.hidden = closed; });
+    });
+  });
+</script>
+{% endblock %}

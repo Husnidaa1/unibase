@@ -1,0 +1,84 @@
+{# Animatsiyali 3D uslubdagi robot. Parametrlar: rid — gradient ID qo'shimchasi (sahifada bir nechta robot bo'lsa), o — o'lcham (px) #}
+<svg class="robot3d" width="{{ o|default:130 }}" height="{{ o|default:130 }}" viewBox="0 0 200 200" role="img" aria-label="UniBase AI robot">
+  <defs>
+    <radialGradient id="rbBody{{ rid }}" cx=".35" cy=".25" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eef3fc"/><stop offset="1" stop-color="#b9c9e6"/></radialGradient>
+    <radialGradient id="rbHead{{ rid }}" cx=".33" cy=".22" r=".95"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#f1f5fd"/><stop offset=".85" stop-color="#c8d6ee"/><stop offset="1" stop-color="#a9bde0"/></radialGradient>
+    <linearGradient id="rbVisor{{ rid }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2d63"/><stop offset=".6" stop-color="#0b1838"/><stop offset="1" stop-color="#050d24"/></linearGradient>
+    <radialGradient id="rbEye{{ rid }}" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#e6fdff"/><stop offset=".45" stop-color="#5fe3ff"/><stop offset="1" stop-color="#1aa6ff"/></radialGradient>
+    <linearGradient id="rbBlue{{ rid }}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5aa8ff"/><stop offset=".5" stop-color="#2a74f0"/><stop offset="1" stop-color="#1546b8"/></linearGradient>
+    <linearGradient id="rbCap{{ rid }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3f78"/><stop offset="1" stop-color="#0f1c44"/></linearGradient>
+    <linearGradient id="rbGold{{ rid }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f0a514"/></linearGradient>
+    <filter id="rbGlow{{ rid }}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="rbSoft{{ rid }}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0b2a6b" flood-opacity=".22"/></filter>
+  </defs>
+
+  <ellipse class="rb-shadow" cx="100" cy="193" rx="46" ry="6" fill="#0b2a6b" opacity=".18"/>
+
+  <g class="rb-float">
+    <!-- tana -->
+    <g filter="url(#rbSoft{{ rid }})">
+      <path d="M56 200c0-38 19-60 44-60s44 22 44 60z" fill="url(#rbBody{{ rid }})"/>
+      <path d="M66 164c6-12 18-19 34-19" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".85"/>
+      <circle cx="100" cy="176" r="13" fill="url(#rbBlue{{ rid }})"/>
+      <circle cx="100" cy="176" r="13" fill="none" stroke="#bfe0ff" stroke-width="1.5" opacity=".7"/>
+      <path class="rb-core" d="M100 169v14M93 176h14" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
+      <!-- chap qo'l (tinch) -->
+      <path d="M60 158c-9 6-13 17-12 29" stroke="url(#rbBody{{ rid }})" stroke-width="15" stroke-linecap="round" fill="none"/>
+      <path d="M57 160c-6 5-9 12-9 20" stroke="#a9bde0" stroke-width="2" stroke-linecap="round" fill="none" opacity=".5"/>
+    </g>
+
+    <!-- o'ng qo'l: "zo'r" belgisi, silkinadi -->
+    <g class="rb-arm">
+      <path d="M140 156c12-6 20-18 23-36" stroke="url(#rbBody{{ rid }})" stroke-width="15" stroke-linecap="round" fill="none" filter="url(#rbSoft{{ rid }})"/>
+      <g filter="url(#rbSoft{{ rid }})">
+        <rect x="152" y="98" width="24" height="24" rx="9" fill="url(#rbBody{{ rid }})"/>
+        <rect x="160" y="78" width="10" height="26" rx="5" fill="url(#rbBody{{ rid }})"/>
+        <path d="M156 106h16M156 112h16" stroke="#b5c6e4" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M162 82v16" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+      </g>
+    </g>
+
+    <!-- bosh -->
+    <g class="rb-head">
+      <!-- quloqchinlar -->
+      <g filter="url(#rbSoft{{ rid }})">
+        <ellipse cx="44" cy="88" rx="11" ry="19" fill="url(#rbBlue{{ rid }})"/>
+        <ellipse cx="156" cy="88" rx="11" ry="19" fill="url(#rbBlue{{ rid }})"/>
+      </g>
+      <ellipse class="rb-ear" cx="44" cy="88" rx="4" ry="9" fill="#9fd4ff"/>
+      <ellipse class="rb-ear" cx="156" cy="88" rx="4" ry="9" fill="#9fd4ff"/>
+      <path d="M44 74c4-36 108-36 112 0" stroke="#2a74f0" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9"/>
+
+      <ellipse cx="100" cy="90" rx="57" ry="47" fill="url(#rbHead{{ rid }})" filter="url(#rbSoft{{ rid }})"/>
+      <ellipse cx="78" cy="58" rx="22" ry="9" fill="#fff" opacity=".9" transform="rotate(-18 78 58)"/>
+
+      <!-- yuz paneli (visor) -->
+      <rect x="57" y="66" width="86" height="54" rx="27" fill="url(#rbVisor{{ rid }})"/>
+      <path d="M66 76c10-7 24-9 38-8" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".18" fill="none"/>
+      <g filter="url(#rbGlow{{ rid }})">
+        <g class="rb-eyes">
+          <rect x="74" y="81" width="17" height="20" rx="8.5" fill="url(#rbEye{{ rid }})"/>
+          <rect x="109" y="81" width="17" height="20" rx="8.5" fill="url(#rbEye{{ rid }})"/>
+        </g>
+        <path d="M88 108q12 8 24 0" stroke="#5fe3ff" stroke-width="3.6" stroke-linecap="round" fill="none"/>
+      </g>
+
+      <!-- bitiruvchi shapkasi -->
+      <g filter="url(#rbSoft{{ rid }})">
+        <path d="M70 46v12c18 9 42 9 60 0V46z" fill="url(#rbCap{{ rid }})"/>
+        <path d="M40 38 100 14l60 24-60 24z" fill="url(#rbCap{{ rid }})"/>
+        <path d="M48 38 100 18l52 20" stroke="#4a64a8" stroke-width="1.5" fill="none" opacity=".7"/>
+      </g>
+      <circle cx="100" cy="38" r="3.4" fill="url(#rbGold{{ rid }})"/>
+      <g class="rb-tassel">
+        <path d="M100 38 147 46v18" stroke="url(#rbGold{{ rid }})" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <path d="M143 62h8l2 14h-12z" fill="url(#rbGold{{ rid }})"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- uchqunlar -->
+  <path class="rb-spark s1" d="M24 40l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#5fb8ff"/>
+  <path class="rb-spark s2" d="M182 30l2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2z" fill="#8fd0ff"/>
+  <path class="rb-spark s3" d="M18 120l1.6 3.6 3.6 1.6-3.6 1.6-1.6 3.6-1.6-3.6-3.6-1.6 3.6-1.6z" fill="#7cc4ff"/>
+</svg>

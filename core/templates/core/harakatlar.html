@@ -1,0 +1,68 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Kontingent{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="ph-icon">{% icon 'bars' 38 '' 2.6 %}</span>
+  <div><h1>Kontingent harakati</h1><p>Buyruqlar asosida talabalar kontingentidagi o'zgarishlar ({{ yil.nomi }} o'quv yili)</p></div>
+  <div class="actions"><a class="btn btn-primary btn-lg" href="{% url 'harakat_yangi' %}">{% icon 'plus' 22 %} Yangi buyruq</a></div>
+</div>
+
+<div class="stats stats-4">
+  <div class="stat blue"><span class="s-ic">{% icon 'user-plus' 28 '' 1.8 %}</span><div class="s-label">Qabul qilingan</div><div class="s-value">{{ soni.qabul|default:0|son }}</div><span class="s-art">{% icon 'cap' 62 '' 1.4 %}</span></div>
+  <div class="stat green"><span class="s-ic">{% icon 'swap' 28 '' 1.8 %}</span><div class="s-label">O'tkazilgan / guruhi o'zgargan</div><div class="s-value">{{ otkazilgan|son }}</div></div>
+  <div class="stat orange"><span class="s-ic">{% icon 'pause' 28 '' 1.8 %}</span><div class="s-label">Akademik ta'til</div><div class="s-value">{{ soni.tatil|default:0|son }}</div></div>
+  <div class="stat violet"><span class="s-ic">{% icon 'user-minus' 28 '' 1.8 %}</span><div class="s-label">Chetlatilgan</div><div class="s-value">{{ soni.chetlatish|default:0|son }}</div></div>
+</div>
+
+<div class="grid" style="grid-template-columns:1fr 420px;align-items:start">
+  <div class="card">
+    <form class="card-h pb-12" method="get">{% icon 'history' 24 %}<h3>Harakatlar jurnali</h3>
+      <div class="right">
+        <div class="search-in" style="width:280px">{% icon 'search' 18 %}<input class="input" name="q" value="{{ request.GET.q }}" placeholder="Talaba, ID yoki buyruq raqami"></div>
+        <span class="sel" style="width:240px"><select name="turi" data-autosubmit><option value="">Buyruq turi (Barchasi)</option>{% for k, v, n in turlar %}<option value="{{ k }}" {% if request.GET.turi == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+      </div>
+    </form>
+    <div class="table-wrap tw">
+      <table class="t">
+        <thead><tr><th>Sana</th><th>Buyruq</th><th>Turi</th><th>Talaba</th><th>Guruh</th><th>Holat</th></tr></thead>
+        <tbody>
+        {% for h in page %}
+          <tr>
+            <td class="nowrap">{{ h.buyruq.sana|date:"d.m.Y" }}</td>
+            <td class="nowrap">№ {{ h.buyruq.raqam }}</td>
+            <td><span class="badge sm {% if h.buyruq.turi == 'qabul' %}blue{% elif h.buyruq.turi == 'chetlatish' %}red{% elif h.buyruq.turi == 'tatil' %}orange{% elif h.buyruq.turi == 'bitirish' %}violet{% else %}green{% endif %}">{{ h.buyruq.get_turi_display }}</span></td>
+            <td><a class="who" href="{% url 'talaba_detail' h.talaba_id %}">{% avatar h.talaba 28 %}<span><b>{{ h.talaba.familiya }} {{ h.talaba.ism }}</b><br><small class="muted">{{ h.talaba.talaba_id }}</small></span></a></td>
+            <td class="nowrap">{% if h.eski_guruh and h.yangi_guruh and h.eski_guruh != h.yangi_guruh %}{{ h.eski_guruh }} → <b>{{ h.yangi_guruh }}</b>{% else %}{{ h.yangi_guruh|default:h.eski_guruh|default:"—" }}{% endif %}</td>
+            <td class="nowrap">{% if h.yangi_holat and h.eski_holat %}{{ h.get_eski_holat_display }} → <b>{{ h.get_yangi_holat_display }}</b>{% elif h.yangi_tolov and h.eski_tolov %}{{ h.get_eski_tolov_display }} → <b>{{ h.get_yangi_tolov_display }}</b>{% elif h.yangi_holat %}{{ h.get_yangi_holat_display }}{% else %}—{% endif %}</td>
+          </tr>
+        {% empty %}<tr><td colspan="6" class="empty">Harakatlar yo'q</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "core/_pager.html" with birlik="yozuv" %}
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="card-h">{% icon 'bars' 22 '' 2.4 %}<h3>Buyruq turlari bo'yicha ({{ yil.nomi }})</h3></div>
+      <div class="card-b"><div class="chart-box" style="height:300px"><canvas id="chTur"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-h">{% icon 'zap' 22 %}<h3>Tezkor amallar</h3></div>
+      <div class="card-b quick" style="gap:12px">
+        <a class="qa blue" href="{% url 'harakat_yangi' %}?turi=kurs">{% icon 'cap' 26 '' 1.7 %}<span class="fs-15">Kursdan kursga o'tkazish</span><span class="arrow">{% icon 'arrow-right' 18 %}</span></a>
+        <a class="qa green" href="{% url 'harakat_yangi' %}?turi=guruh">{% icon 'swap' 26 '' 1.7 %}<span class="fs-15">Guruhni o'zgartirish</span><span class="arrow">{% icon 'arrow-right' 18 %}</span></a>
+        <a class="qa orange" href="{% url 'harakat_yangi' %}?turi=tatil">{% icon 'pause' 26 '' 1.7 %}<span class="fs-15">Akademik ta'til</span><span class="arrow">{% icon 'arrow-right' 18 %}</span></a>
+        <a class="qa violet" href="{% url 'harakat_yangi' %}?turi=tiklash">{% icon 'refresh' 26 '' 1.7 %}<span class="fs-15">Tiklash</span><span class="arrow">{% icon 'arrow-right' 18 %}</span></a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  var d = {{ ch_turlar|safe }};
+  new Chart(document.getElementById("chTur"), {type: "bar",
+    data: {labels: d.labels, datasets: [{data: d.data, backgroundColor: "#5d9cf2", borderRadius: 4, barPercentage: .7}]},
+    options: {indexAxis: "y", scales: {x: {grid: {color: "#e6ebf3"}, border: {display: false}, ticks: {callback: function (v) { return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }}}, y: {grid: {display: false}, ticks: {font: {size: 12}}}}}});
+</script>
+{% endblock %}

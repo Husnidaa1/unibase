@@ -1,0 +1,21 @@
+{% load ui %}<div class="pager">
+  <span class="muted" style="color:#33405a">Har bir sahifada:</span>
+  <form method="get" class="sel">
+    {% for k, v in request.GET.items %}{% if k != 'per' and k != 'page' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+    <select name="per" data-autosubmit>
+      <option value="5" {% if page.per == 5 %}selected{% endif %}>5</option>
+      <option value="10" {% if page.per == 10 %}selected{% endif %}>10</option>
+      <option value="25" {% if page.per == 25 %}selected{% endif %}>25</option>
+      <option value="50" {% if page.per == 50 %}selected{% endif %}>50</option>
+      <option value="100" {% if page.per == 100 %}selected{% endif %}>100</option>
+    </select>{% icon 'chevron-down' 16 %}
+  </form>
+  <span style="color:#33405a;margin-left:12px">Jami {{ page.paginator.count|son }} ta {{ birlik|default:"yozuv" }}</span>
+  <div class="pages">
+    <a class="pg {% if not page.has_previous %}dis{% endif %}" href="{% if page.has_previous %}{% qs page=page.previous_page_number %}{% endif %}" aria-label="Oldingi">{% icon 'chevron-left' 18 %}</a>
+    {% for n in page.nums %}
+      {% if n %}<a class="pg {% if n == page.number %}on{% endif %}" href="{% qs page=n %}">{{ n|son }}</a>{% else %}<span class="pg" style="border:0">…</span>{% endif %}
+    {% endfor %}
+    <a class="pg {% if not page.has_next %}dis{% endif %}" href="{% if page.has_next %}{% qs page=page.next_page_number %}{% endif %}" aria-label="Keyingi">{% icon 'chevron-right' 18 %}</a>
+  </div>
+</div>
